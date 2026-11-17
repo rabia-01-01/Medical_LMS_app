@@ -10,6 +10,7 @@ import {
   createDefaultChecklist,
   createNewApplicantChecklist,
 } from '../features/consultancy/types';
+import { ContactDetailsCard } from '../components/ContactDetailsCard';
 
 // ============================================================================
 // STAGE CONFIGURATION & LABELS
@@ -1902,6 +1903,9 @@ export function ConsultantProfile({ onNavigate }: { onNavigate: (screen: string)
       </div>
 
       <div className="p-4 space-y-4">
+        {/* Contact Details Card */}
+        <ContactDetailsCard targetUser={user} />
+
         {/* Credentials Card */}
         <div className="bg-white rounded-2xl p-4 border border-gray-200 space-y-3">
           <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider">

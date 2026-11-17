@@ -4,6 +4,8 @@ export type AccessModuleKey = keyof UserAccessPermissions;
 
 export const FULL_USER_PERMISSIONS: UserAccessPermissions = {
   resources: true,
+  resourcesFree: true,
+  resourcesPaid: true,
   branch: true,
   courses: true,
   quizzes: true,
@@ -13,6 +15,8 @@ export const FULL_USER_PERMISSIONS: UserAccessPermissions = {
 
 export const EMPTY_USER_PERMISSIONS: UserAccessPermissions = {
   resources: false,
+  resourcesFree: false,
+  resourcesPaid: false,
   branch: false,
   courses: false,
   quizzes: false,
@@ -28,10 +32,17 @@ export const RESOURCE_ACCESS_MODULES: {
   icon: string;
 }[] = [
   {
-    key: 'resources',
-    label: 'Learning Resources',
-    shortLabel: 'Resources',
-    description: 'Notes, PDFs, DPPs, PYQs & video materials',
+    key: 'resourcesFree',
+    label: 'Resources (Test series & PYQs)',
+    shortLabel: 'Test Series & PYQs',
+    description: 'Free test series, PYQs & practice questions',
+    icon: 'fa-clipboard-list',
+  },
+  {
+    key: 'resourcesPaid',
+    label: 'Resources (other materials)',
+    shortLabel: 'Other Materials',
+    description: 'Notes, PDFs, DPPs, video lectures & assignments',
     icon: 'fa-folder-open',
   },
   {
@@ -78,8 +89,13 @@ export function normalizePermissions(
   if (!perms) {
     return fallbackAllowed ? { ...FULL_USER_PERMISSIONS } : { ...EMPTY_USER_PERMISSIONS };
   }
+  const baseRes = perms.resources ?? fallbackAllowed;
+  const resFree = perms.resourcesFree ?? baseRes;
+  const resPaid = perms.resourcesPaid ?? baseRes;
   return {
-    resources: perms.resources ?? fallbackAllowed,
+    resources: resFree || resPaid,
+    resourcesFree: resFree,
+    resourcesPaid: resPaid,
     branch: perms.branch ?? fallbackAllowed,
     courses: perms.courses ?? fallbackAllowed,
     quizzes: perms.quizzes ?? fallbackAllowed,
@@ -102,13 +118,25 @@ export function hasResourceAccess(
     status?: AccountStatus;
     accessPermissions?: Partial<UserAccessPermissions> | null;
   } | null | undefined,
-  moduleKey: AccessModuleKey
+  moduleKey: AccessModuleKey | string
 ): boolean {
   if (!user) return false;
   if (user.role === 'admin') return true;
   if (user.status !== 'active') return false;
   if (!user.accessPermissions) return true;
-  return Boolean(user.accessPermissions[moduleKey]);
+  if (moduleKey === 'resources') {
+    return Boolean(
+      user.accessPermissions.resources ??
+      (user.accessPermissions.resourcesFree || user.accessPermissions.resourcesPaid)
+    );
+  }
+  if (moduleKey === 'resourcesFree') {
+    return Boolean(user.accessPermissions.resourcesFree ?? user.accessPermissions.resources);
+  }
+  if (moduleKey === 'resourcesPaid') {
+    return Boolean(user.accessPermissions.resourcesPaid ?? user.accessPermissions.resources);
+  }
+  return Boolean(user.accessPermissions[moduleKey as AccessModuleKey]);
 }
 
 export function hasAnyPermissionEnabled(

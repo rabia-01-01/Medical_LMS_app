@@ -40,6 +40,7 @@ export const adminNavItems: NavItem[] = [
 
 export const consultantNavItems: NavItem[] = [
   { id: 'dashboard', icon: 'fa-tasks', label: 'Pipeline' },
+  { id: 'resources', icon: 'fa-folder', label: 'Resources', module: 'resources' },
   { id: 'community', icon: 'fa-comments', label: 'Channel' },
   { id: 'notifications', icon: 'fa-bell', label: 'Alerts', module: 'notifications' },
   { id: 'profile', icon: 'fa-user-tie', label: 'Profile' },

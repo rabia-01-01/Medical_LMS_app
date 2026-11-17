@@ -30,6 +30,8 @@ function clearResetMetadata(record) {
 
 const FULL_PERMISSIONS = Object.freeze({
     resources: true,
+    resourcesFree: true,
+    resourcesPaid: true,
     branch: true,
     courses: true,
     quizzes: true,
@@ -39,6 +41,8 @@ const FULL_PERMISSIONS = Object.freeze({
 
 const EMPTY_PERMISSIONS = Object.freeze({
     resources: false,
+    resourcesFree: false,
+    resourcesPaid: false,
     branch: false,
     courses: false,
     quizzes: false,
@@ -71,8 +75,13 @@ function normalizePermissions(perms, fallbackAllowed = false) {
     if (!perms || typeof perms !== "object") {
         return { ...base };
     }
+    const res = typeof perms.resources === "boolean" ? perms.resources : base.resources;
+    const resFree = typeof perms.resourcesFree === "boolean" ? perms.resourcesFree : res;
+    const resPaid = typeof perms.resourcesPaid === "boolean" ? perms.resourcesPaid : res;
     return {
-        resources: typeof perms.resources === "boolean" ? perms.resources : base.resources,
+        resources: resFree || resPaid,
+        resourcesFree: resFree,
+        resourcesPaid: resPaid,
         branch: typeof perms.branch === "boolean" ? perms.branch : base.branch,
         courses: typeof perms.courses === "boolean" ? perms.courses : base.courses,
         quizzes: typeof perms.quizzes === "boolean" ? perms.quizzes : base.quizzes,
@@ -191,6 +200,9 @@ function toSafeUser(record) {
     return {
         ...safe,
         status: VALID_STATUSES.has(safe.status) ? safe.status : "active",
+        isPaid: typeof safe.isPaid === "boolean" ? safe.isPaid : (safe.role === "admin" || safe.role === "faculty" || safe.role === "consultant"),
+        referralCode: safe.referralCode || `REF-${(safe.name || "USER").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 5)}${safe.id ? safe.id.slice(-3).toUpperCase() : "101"}`,
+        referralCredits: typeof safe.referralCredits === "number" ? safe.referralCredits : 0,
         passwordResetRequested: Boolean(passwordResetRequestedAt),
         hasActiveResetCode,
         accessPermissions: normalizePermissions(
@@ -292,6 +304,9 @@ function registerSelfUser(payload) {
         batch: isFirstAdmin ? "All" : "",
         targetExam,
         status: isFirstAdmin ? "active" : "pending",
+        isPaid: isFirstAdmin || role === "faculty" || role === "consultant",
+        referralCode: `REF-${String(name || "USER").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 5) || "USER"}${Math.floor(100 + Math.random() * 900)}`,
+        referralCredits: 0,
         accessPermissions: isFirstAdmin ? { ...FULL_PERMISSIONS } : { ...EMPTY_PERMISSIONS },
         ...(isFirstAdmin ? { selfRegisteredAdmin: true } : {}),
         createdAt: new Date().toISOString(),
@@ -448,6 +463,9 @@ function updateUserAccess(userId, patch, actor) {
         ...(typeof patch?.batch === "string" ? { batch: patch.batch } : {}),
         ...(typeof patch?.department === "string" ? { department: patch.department } : {}),
         ...(typeof patch?.targetExam === "string" ? { targetExam: patch.targetExam } : {}),
+        ...(typeof patch?.isPaid === "boolean" ? { isPaid: patch.isPaid } : {}),
+        ...(typeof patch?.referralCode === "string" ? { referralCode: patch.referralCode } : {}),
+        ...(typeof patch?.referralCredits === "number" ? { referralCredits: patch.referralCredits } : {}),
         ...(ALL_ROLES.has(patch?.role) && target.id !== actor.id ? { role: patch.role } : {}),
         status: target.role === "admin" ? "active" : nextStatus,
         accessPermissions: target.role === "admin" ? { ...FULL_PERMISSIONS } : nextPermissions,

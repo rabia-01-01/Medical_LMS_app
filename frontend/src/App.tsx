@@ -220,6 +220,8 @@ function AppContent() {
         case 'community': return <AdminCommunity onBack={handleBack} />;
         case 'notifications': return <AdminNotifications onBack={handleBack} onNavigate={handleNavigate} />;
         case 'audit-logs': return <AuditLogs onBack={handleBack} />;
+        case 'upload': return <UploadResource onBack={handleBack} />;
+        case 'create-quiz': return <CreateQuiz onBack={handleBack} />;
         case 'settings': return <AdminSettings onBack={handleBack} onNavigate={handleNavigate} />;
         case 'calendar': return <CalendarScreen onBack={handleBack} />;
         default: break;
@@ -227,6 +229,8 @@ function AppContent() {
     } else if (user?.role === 'consultant') {
       switch (currentScreen) {
         case 'dashboard': return <ConsultantDashboard onNavigate={handleNavigate} onBack={handleBack} />;
+        case 'resources': return <StudentResources onNavigate={handleNavigate} />;
+        case 'upload': return <UploadResource onBack={handleBack} defaultType="Test Series" />;
         case 'profile': return <ConsultantProfile onNavigate={handleNavigate} />;
         case 'community': return <FacultyCommunity onBack={handleBack} />;
         case 'announcements': return <AnnouncementsScreen onBack={handleBack} />;

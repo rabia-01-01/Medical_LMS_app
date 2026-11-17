@@ -131,6 +131,7 @@ export const ROLE_CAPABILITIES: Record<AppUserRole, ReadonlySet<PermissionCapabi
     'resources:edit_notes',
     'resources:delete',
     'quizzes:view',
+    'quizzes:create',
     'quizzes:manage',
     'submissions:view',
     'ai:mcq_generate',
@@ -190,6 +191,8 @@ export const ROLE_CAPABILITIES: Record<AppUserRole, ReadonlySet<PermissionCapabi
   ]),
   consultant: new Set<PermissionCapability>([
     'dashboard:view',
+    'resources:view',
+    'resources:upload',
     'notifications:view',
     'community:view',
     'community:post',
@@ -239,21 +242,21 @@ export const SCREEN_RBAC_POLICIES: Record<string, ScreenRbacPolicy> = {
   'course-detail': { allowedRoles: ACADEMIC_ROLES, module: 'courses', capability: 'courses:view', label: 'Courses & Curriculum' },
 
   // Learning Resources
-  resources: { allowedRoles: ACADEMIC_ROLES, module: 'resources', capability: 'resources:view', label: 'Learning Resources' },
+  resources: { allowedRoles: ALL_ROLES, module: 'resources', capability: 'resources:view', label: 'Learning Resources' },
   'resource-view': {
-    allowedRoles: ACADEMIC_ROLES,
+    allowedRoles: ALL_ROLES,
     anyOfModules: ['resources', 'courses'],
     anyOfCapabilities: ['resources:view', 'courses:view'],
     label: 'Learning Resources',
   },
   'faculty-resources': { allowedRoles: FACULTY_ONLY, module: 'resources', capability: 'resources:upload', label: 'Faculty Resources' },
-  upload: { allowedRoles: FACULTY_OR_ADMIN, module: 'resources', capability: 'resources:upload', label: 'Upload Learning Resource' },
+  upload: { allowedRoles: STAFF_OR_CONSULTANT, module: 'resources', capability: 'resources:upload', label: 'Upload Learning Resource' },
 
   // Examinations & Quizzes
   quizzes: { allowedRoles: ACADEMIC_ROLES, module: 'quizzes', capability: 'quizzes:view', label: 'Quizzes & Examinations' },
-  'quiz-detail': { allowedRoles: STUDENT_OR_FACULTY, module: 'quizzes', capability: 'quizzes:view', label: 'Quizzes & Examinations' },
+  'quiz-detail': { allowedRoles: ACADEMIC_ROLES, module: 'quizzes', capability: 'quizzes:view', label: 'Quizzes & Examinations' },
   'active-quiz': { allowedRoles: STUDENT_ONLY, module: 'quizzes', capability: 'quizzes:take', label: 'Active Assessment' },
-  'quiz-results': { allowedRoles: STUDENT_OR_FACULTY, module: 'quizzes', capability: 'quizzes:view', label: 'Assessment Results' },
+  'quiz-results': { allowedRoles: ACADEMIC_ROLES, module: 'quizzes', capability: 'quizzes:view', label: 'Assessment Results' },
   'create-quiz': { allowedRoles: FACULTY_OR_ADMIN, module: 'quizzes', label: 'Create Assessment' },
   submissions: { allowedRoles: FACULTY_ONLY, module: 'quizzes', capability: 'submissions:view', label: 'Student Submissions' },
   'ai-mcq': { allowedRoles: FACULTY_OR_ADMIN, capability: 'ai:mcq_generate', label: 'AI MCQ Generator' },

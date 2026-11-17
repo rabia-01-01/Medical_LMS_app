@@ -399,6 +399,22 @@ export async function deleteAssessment(assessmentId: string): Promise<boolean> {
 }
 
 /**
+ * Updates an assessment.
+ */
+export async function updateAssessment(assessmentId: string, updates: Partial<AssessmentWithQuestions>): Promise<boolean> {
+  const local = loadLocalAssessments();
+  saveLocalAssessments(local.map((a) => a.id === assessmentId ? { ...a, ...updates } : a));
+  if (isSupabaseConfigured()) {
+    try {
+      await supabase.from('assessments').update(updates as any).eq('id', assessmentId);
+    } catch (err) {
+      console.warn('[assessmentService] Supabase update warning:', err);
+    }
+  }
+  return true;
+}
+
+/**
  * Evaluates student answers against the assessment questions.
  * Implements standard medical exam negative marking formula:
  * Total Score = (Correct × Marks) - (Incorrect × NegativeMarks)

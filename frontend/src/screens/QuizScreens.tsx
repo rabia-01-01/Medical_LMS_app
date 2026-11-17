@@ -10,6 +10,7 @@ import {
   QuestionWithOptions,
   getAssessmentBadgeColor,
   normalizeAssessmentType,
+  assessmentService,
 } from '../features/assessments';
 
 // Helper to convert legacy DataContext quiz to unified AssessmentWithQuestions
@@ -77,13 +78,22 @@ export function QuizList({
 }) {
   const { user } = useAuth();
   const rbac = useRbac();
-  const { quizzes: legacyQuizzes } = useData();
+  const { quizzes: legacyQuizzes, deleteQuiz, updateQuiz } = useData();
   const { assessments: cloudAssessments, loading: cloudLoading } = useAssessments();
 
   const [filter, setFilter] = useState<string>('All');
   const [search, setSearch] = useState<string>('');
 
   const isFaculty = rbac.role === 'faculty' || user?.role === 'faculty';
+  const isAdmin = rbac.role === 'admin' || user?.role === 'admin';
+
+  // Admin assessment edit state
+  const [editingQuiz, setEditingQuiz] = useState<AssessmentWithQuestions | null>(null);
+  const [editQuizTitle, setEditQuizTitle] = useState('');
+  const [editQuizDuration, setEditQuizDuration] = useState<number | string>(30);
+  const [editQuizMarks, setEditQuizMarks] = useState<number | string>(100);
+  const [editQuizNegMarks, setEditQuizNegMarks] = useState<number | string>(1);
+  const [editQuizSubject, setEditQuizSubject] = useState('');
 
   // Merge unified assessments with legacy quizzes
   const allAssessments = useMemo(() => {
@@ -154,11 +164,11 @@ export function QuizList({
                 title="Syncing assessments..."
               />
             )}
-            {isFaculty && (
+            {(isFaculty || isAdmin) && (
               <button
                 onClick={() => onNavigate('create-quiz')}
                 className="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
-                title="Create new assessment (Faculty only)"
+                title="Create new assessment (Faculty & Admin)"
               >
                 <i className="fas fa-plus text-[10px]" />
                 <span className="hidden sm:inline">New Test</span>
@@ -251,15 +261,138 @@ export function QuizList({
                       -{asmt.negative_marks} Neg
                     </span>
                   </div>
-                  <span className="text-teal-600 font-bold flex items-center gap-0.5 text-xs">
-                    Take Test <i className="fas fa-chevron-right text-[10px]" />
-                  </span>
+
+                  <div className="flex items-center gap-2">
+                    {isAdmin && (
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingQuiz(asmt);
+                            setEditQuizTitle(asmt.title);
+                            setEditQuizDuration(asmt.duration_minutes || 30);
+                            setEditQuizMarks(asmt.total_marks || 100);
+                            setEditQuizNegMarks(asmt.negative_marks || 1);
+                            setEditQuizSubject(asmt.subjectName || '');
+                          }}
+                          className="w-6 h-6 rounded text-blue-500 hover:text-blue-700 hover:bg-blue-50 flex items-center justify-center text-xs transition"
+                          title="Edit Assessment"
+                        >
+                          <i className="fas fa-edit" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (window.confirm(`Are you sure you want to delete assessment "${asmt.title}"?`)) {
+                              await assessmentService.deleteAssessment(asmt.id);
+                              deleteQuiz(asmt.id);
+                            }
+                          }}
+                          className="w-6 h-6 rounded text-rose-500 hover:text-rose-700 hover:bg-rose-50 flex items-center justify-center text-xs transition"
+                          title="Delete Assessment"
+                        >
+                          <i className="fas fa-trash" />
+                        </button>
+                      </div>
+                    )}
+                    <span className="text-teal-600 font-bold flex items-center gap-0.5 text-xs">
+                      {isAdmin ? 'View Details' : 'Take Test'} <i className="fas fa-chevron-right text-[10px]" />
+                    </span>
+                  </div>
                 </div>
               </div>
             );
           })
         )}
       </div>
+
+      {/* Admin Edit Assessment Modal */}
+      {editingQuiz && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Assessment</h3>
+              <button onClick={() => setEditingQuiz(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Assessment Title *</label>
+              <input
+                value={editQuizTitle}
+                onChange={(e) => setEditQuizTitle(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Subject</label>
+              <input
+                value={editQuizSubject}
+                onChange={(e) => setEditQuizSubject(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Duration (m)</label>
+                <input
+                  type="number"
+                  min="5"
+                  value={editQuizDuration}
+                  onChange={(e) => setEditQuizDuration(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Total Marks</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={editQuizMarks}
+                  onChange={(e) => setEditQuizMarks(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Negative</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editQuizNegMarks}
+                  onChange={(e) => setEditQuizNegMarks(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setEditingQuiz(null)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={async () => {
+                  if (!editQuizTitle.trim()) return;
+                  const updates = {
+                    title: editQuizTitle.trim(),
+                    duration_minutes: Number(editQuizDuration) || 30,
+                    total_marks: Number(editQuizMarks) || 100,
+                    negative_marks: Number(editQuizNegMarks) || 1,
+                    subjectName: editQuizSubject.trim() || 'Medical Subject',
+                  };
+                  await assessmentService.updateAssessment(editingQuiz.id, updates);
+                  updateQuiz(editingQuiz.id, {
+                    title: editQuizTitle.trim(),
+                    duration: Number(editQuizDuration) || 30,
+                    marks: Number(editQuizMarks) || 100,
+                    subject: editQuizSubject.trim() || 'Medical Subject',
+                  });
+                  setEditingQuiz(null);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

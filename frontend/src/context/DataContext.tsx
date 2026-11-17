@@ -59,6 +59,11 @@ export interface User {
   name: string;
   email: string;
   phone: string;
+  whatsapp?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  emergencyContact?: string;
   password: string;
   role: 'admin' | 'faculty' | 'student' | 'consultant';
   avatar: string;
@@ -69,6 +74,9 @@ export interface User {
   selfRegisteredAdmin?: boolean;
   passwordResetRequested?: boolean;
   hasActiveResetCode?: boolean;
+  isPaid?: boolean;
+  referralCode?: string;
+  referralCredits?: number;
   createdAt: string;
   targetExam?: string;
 }
@@ -120,6 +128,8 @@ export interface Resource {
   topicId?: string;
   batch?: string; // 'Batch 1 (Dec)' | 'Batch 2 (May/June)' | 'All'
   readingContent?: string; // Specific content for Document Reading Section
+  isPaid?: boolean; // false for Free resources (Test Series, PYQs), true for Paid (PDF, Notes, Video, Assignment)
+  accessTier?: 'free' | 'paid';
 }
 
 export interface Announcement {
@@ -204,6 +214,8 @@ export interface Quiz {
   endDate: string;
   batch?: string; // 'Batch 1 (Dec)' | 'Batch 2 (May/June)' | 'All'
   readingContent?: string; // Specific content for Document Reading Section
+  isPaid?: boolean; // false for Free resources (Test Series, PYQs), true for Paid (PDF, Notes, Video, Assignment)
+  accessTier?: 'free' | 'paid';
 }
 
 export interface Notification {
@@ -277,7 +289,96 @@ export interface CohortBatch {
   targetCourse?: string; // Target user / Target course (e.g. NEET-UG Aspirants, IMAT Aspirants)
   description?: string;
   maxStudents?: number;
+  fee?: number; // e.g. 399
   createdAt?: string;
+}
+
+export interface CurriculumSubject {
+  id: string;
+  name: string;
+  code: string;
+  icon: string;
+  description?: string;
+  createdAt?: string;
+}
+
+export interface BatchCoupon {
+  id: string;
+  code: string;
+  batchName?: string; // 'All' or specific batch name like 'Batch 1 (Dec)'
+  applicableBatch?: string; // alias
+  discountPercent?: number; // e.g. 20
+  discountAmount?: number;  // e.g. 50
+  discountType?: 'percentage' | 'fixed';
+  discountValue?: number;
+  description: string;
+  validUntil?: string;
+  isActive?: boolean;
+  active?: boolean; // alias
+}
+
+export interface ReferralRecord {
+  id: string;
+  referrerId: string;
+  referrerName: string;
+  referrerCode: string;
+  referredId: string;
+  referredName: string;
+  referredStudentName?: string; // alias
+  batchName: string;
+  discountPercent?: number;
+  discountApplied?: number; // alias
+  rewardAmount?: number;
+  createdAt: string;
+}
+
+export const DEFAULT_CURRICULUM_SUBJECTS: CurriculumSubject[] = [
+  { id: 'subj-biology', name: 'Biology', code: 'BIO', icon: 'fa-dna', description: 'Cell biology, genetics, physiology & evolution' },
+  { id: 'subj-chemistry', name: 'Chemistry', code: 'CHEM', icon: 'fa-flask', description: 'Organic, inorganic and physical chemistry' },
+  { id: 'subj-physics', name: 'Physics', code: 'PHY', icon: 'fa-atom', description: 'Mechanics, thermodynamics, electrodynamics & optics' },
+  { id: 'subj-maths', name: 'Mathematics', code: 'MATH', icon: 'fa-calculator', description: 'Algebra, calculus, geometry & statistics' },
+  { id: 'subj-reasoning', name: 'Logical Reasoning', code: 'REAS', icon: 'fa-brain', description: 'Critical thinking, problem solving & deductive logic' },
+  { id: 'subj-english', name: 'English', code: 'ENG', icon: 'fa-book-open', description: 'Reading comprehension, medical terminology & verbal reasoning' },
+  { id: 'subj-gk', name: 'GK', code: 'GK', icon: 'fa-globe', description: 'General culture, history of medicine & scientific awareness' },
+];
+
+export const DEFAULT_COUPONS: BatchCoupon[] = [
+  { id: 'c-1', code: 'EARLYBIRD20', discountPercent: 20, discountType: 'percentage', discountValue: 20, batchName: 'All', applicableBatch: 'All', description: '20% off for early cohort registration', isActive: true, active: true },
+  { id: 'c-2', code: 'MEDICA50', discountAmount: 50, discountType: 'fixed', discountValue: 50, batchName: 'All', applicableBatch: 'All', description: '$50 flat scholarship reduction', isActive: true, active: true },
+  { id: 'c-3', code: 'NEETPRO', discountPercent: 25, discountType: 'percentage', discountValue: 25, batchName: 'Batch 1 (Dec)', applicableBatch: 'Batch 1 (Dec)', description: '25% off NEET intensive winter batch', isActive: true, active: true },
+  { id: 'c-4', code: 'IMATSUMMER', discountPercent: 25, discountType: 'percentage', discountValue: 25, batchName: 'Batch 2 (May/June)', applicableBatch: 'Batch 2 (May/June)', description: '25% off IMAT summer admissions cohort', isActive: true, active: true },
+];
+
+export function isResourceFree(resource?: Partial<Resource> | string | null): boolean {
+  if (!resource) return false;
+  if (typeof resource === 'string') {
+    const typeLower = resource.toLowerCase();
+    return (
+      typeLower.includes('test series') ||
+      typeLower.includes('pyq') ||
+      typeLower.includes('practice') ||
+      typeLower.includes('q.paper')
+    );
+  }
+  if (typeof resource.isPaid === 'boolean') {
+    return !resource.isPaid;
+  }
+  if (resource.accessTier === 'free') return true;
+  if (resource.accessTier === 'paid') return false;
+  const typeLower = String(resource.type || '').toLowerCase();
+  return (
+    typeLower.includes('test series') ||
+    typeLower.includes('pyq') ||
+    typeLower.includes('practice') ||
+    typeLower.includes('q.paper')
+  );
+}
+
+export function canUserAccessResource(user?: Partial<User> | null, resource?: Partial<Resource> | null): boolean {
+  if (!user) return false;
+  if (user.role === 'admin' || user.role === 'faculty' || user.role === 'consultant') return true;
+  if (isResourceFree(resource)) return true;
+  return Boolean(user.isPaid);
 }
 
 // Cohort batches start empty on deployment; Admin creates batches dynamically (supports cohorts like 'Batch 1 (Dec)', 'Batch 2 (May/June)', etc.)
@@ -303,8 +404,31 @@ interface DataContextType {
   deleteDepartment: (id: string, actorRole?: string) => void;
   updateDepartment: (id: string, data: Partial<Department>, actorRole?: string) => void;
   cohortBatches: CohortBatch[];
-  addCohortBatch: (batch: { name: string; session: string; season?: string; targetCourse?: string; description?: string; maxStudents?: number }) => void;
+  addCohortBatch: (batch: { name: string; session: string; season?: string; targetCourse?: string; description?: string; maxStudents?: number; fee?: number }) => void;
+  updateCohortBatch: (batchId: string, updates: Partial<CohortBatch>, actorRole?: string) => void;
   deleteCohortBatch: (batchId: string, actorRole?: string) => void;
+
+  // Curriculum Subjects (Admin CRUD)
+  curriculumSubjects: CurriculumSubject[];
+  addCurriculumSubject: (subject: Omit<CurriculumSubject, 'id'>) => void;
+  updateCurriculumSubject: (id: string, updates: Partial<CurriculumSubject>) => void;
+  deleteCurriculumSubject: (id: string) => void;
+
+  // Batch Coupons & Referral Program
+  coupons: BatchCoupon[];
+  addCoupon: (coupon: Omit<BatchCoupon, 'id'>) => void;
+  updateCoupon: (id: string, updates: Partial<BatchCoupon>) => void;
+  deleteCoupon: (id: string) => void;
+  referralRecords: ReferralRecord[];
+  applyBatchRegistration: (params: { studentId: string; batchName: string; couponCode?: string; referralCode?: string }) => {
+    success: boolean;
+    message: string;
+    originalPrice: number;
+    couponDiscount: number;
+    referralDiscount: number;
+    finalPrice: number;
+    referrerBonus?: number;
+  };
 
   // Courses
   courses: Course[];
@@ -347,6 +471,7 @@ interface DataContextType {
     }
   ) => void;
   deleteCommunityMessage: (id: string, actorRole?: string) => void;
+  updateCommunityMessage: (id: string, message: string) => void;
   togglePinMessage: (id: string) => void;
 
   // Quizzes
@@ -563,6 +688,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           name: 'Alice Kernel',
           email: 'admin@medical.lms',
           phone: '+1 555-0100',
+          whatsapp: '+1 555-0100',
+          city: 'Rome',
+          country: 'Italy',
+          address: 'Piazza del Colosseo 1, Rome',
           password: 'password',
           role: 'admin',
           avatar: '👩‍💼',
@@ -577,6 +706,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           name: 'Dr. Sarah Jenkins',
           email: 'sarah.jenkins@medical.lms',
           phone: '+1 555-0101',
+          whatsapp: '+1 555-0101',
+          city: 'Milan',
+          country: 'Italy',
+          address: 'Via Festa del Perdono 7, Milan',
           password: 'password',
           role: 'faculty',
           avatar: '👩‍⚕️',
@@ -591,6 +724,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
           name: 'Mary',
           email: 'mary@medical.lms',
           phone: '+1 555-0102',
+          whatsapp: '+1 555-0102',
+          city: 'New Delhi',
+          country: 'India',
+          address: 'Block B, Green Park, New Delhi',
+          emergencyContact: '+1 555-0199 (Guardian)',
           password: 'password',
           role: 'student',
           avatar: '👩‍🎓',
@@ -606,6 +744,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           name: 'Dr. Marco Rossi',
           email: 'consultant@italia.medica',
           phone: '+39 06 6987 1234',
+          whatsapp: '+39 340 123 4567',
+          city: 'Rome',
+          country: 'Italy',
+          address: 'Corso Vittorio Emanuele II, Rome',
           password: 'password',
           role: 'consultant',
           avatar: '💼',
@@ -783,7 +925,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return [];
   });
 
-  const addCohortBatch = (batch: { name: string; session: string; season?: string; targetCourse?: string; description?: string; maxStudents?: number }) => {
+  const addCohortBatch = (batch: { name: string; session: string; season?: string; targetCourse?: string; description?: string; maxStudents?: number; fee?: number }) => {
     const newBatch: CohortBatch = {
       id: Date.now().toString(36),
       name: batch.name.trim(),
@@ -794,6 +936,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       tag: batch.name.trim(),
       targetCourse: batch.targetCourse?.trim() || 'NEET & IMAT Aspirants',
       maxStudents: batch.maxStudents && batch.maxStudents > 0 ? batch.maxStudents : 25,
+      fee: batch.fee && batch.fee > 0 ? batch.fee : 399,
       description: batch.description || `Academic entrance cohort for ${batch.name.trim()} covering all core subjects.`,
     };
     setCohortBatches(prev => {
@@ -803,6 +946,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const customOnly = updated.filter(b => b.id !== 'batch-1' && b.id !== 'batch-2');
         localStorage.setItem('sim_admin_batches', JSON.stringify(customOnly));
       } catch {}
+      return updated;
+    });
+  };
+
+  const updateCohortBatch = (batchId: string, updates: Partial<CohortBatch>, actorRole?: string) => {
+    if (actorRole && actorRole !== 'admin') {
+      console.warn('[DataContext] Permission Denied: ONLY Admin can modify batches.');
+      return;
+    }
+    setCohortBatches(prev => {
+      const updated = prev.map(b => (b.id === batchId || b.name === batchId ? { ...b, ...updates } : b));
+      try {
+        localStorage.setItem('sim_cohort_batches', JSON.stringify(updated));
+        const customOnly = updated.filter(b => b.id !== 'batch-1' && b.id !== 'batch-2');
+        localStorage.setItem('sim_admin_batches', JSON.stringify(customOnly));
+      } catch {}
+      addAuditLog({
+        action: 'Batch Modified',
+        userId: 'admin',
+        userName: 'Administrator',
+        details: `Admin modified batch ${batchId}`
+      });
       return updated;
     });
   };
@@ -830,6 +995,202 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       return updated;
     });
+  };
+
+  // Curriculum Subjects (Admin CRUD)
+  const [curriculumSubjects, setCurriculumSubjects] = useState<CurriculumSubject[]>(() => {
+    return loadFromStorage<CurriculumSubject[]>('sim_curriculum_subjects', DEFAULT_CURRICULUM_SUBJECTS);
+  });
+
+  const addCurriculumSubject = (subject: Omit<CurriculumSubject, 'id'>) => {
+    const newSubject: CurriculumSubject = {
+      ...subject,
+      id: `subj-${subject.name.toLowerCase().replace(/[^a-z0-9]/g, '-') || generateId()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setCurriculumSubjects(prev => {
+      const next = [...prev, newSubject];
+      saveToStorage('sim_curriculum_subjects', next);
+      return next;
+    });
+    addAuditLog({ action: 'Subject Created', userId: 'admin', userName: 'Administrator', details: `Created subject: ${newSubject.name}` });
+  };
+
+  const updateCurriculumSubject = (id: string, updates: Partial<CurriculumSubject>) => {
+    setCurriculumSubjects(prev => {
+      const next = prev.map(s => s.id === id ? { ...s, ...updates } : s);
+      saveToStorage('sim_curriculum_subjects', next);
+      return next;
+    });
+    addAuditLog({ action: 'Subject Modified', userId: 'admin', userName: 'Administrator', details: `Modified subject ${id}` });
+  };
+
+  const deleteCurriculumSubject = (id: string) => {
+    setCurriculumSubjects(prev => {
+      const toDelete = prev.find(s => s.id === id);
+      const next = prev.filter(s => s.id !== id);
+      saveToStorage('sim_curriculum_subjects', next);
+      if (toDelete) {
+        addAuditLog({ action: 'Subject Deleted', userId: 'admin', userName: 'Administrator', details: `Deleted subject: ${toDelete.name}` });
+      }
+      return next;
+    });
+  };
+
+  // Batch Coupons & Referral Discounts
+  const [coupons, setCoupons] = useState<BatchCoupon[]>(() => {
+    return loadFromStorage<BatchCoupon[]>('sim_coupons', DEFAULT_COUPONS);
+  });
+
+  const [referralRecords, setReferralRecords] = useState<ReferralRecord[]>(() => {
+    return loadFromStorage<ReferralRecord[]>('sim_referral_records', []);
+  });
+
+  const addCoupon = (coupon: Omit<BatchCoupon, 'id'>) => {
+    const dType = coupon.discountType || (coupon.discountAmount ? 'fixed' : 'percentage');
+    const dVal = coupon.discountValue ?? (coupon.discountAmount ?? (coupon.discountPercent ?? 10));
+    const newCoupon: BatchCoupon = {
+      ...coupon,
+      id: `c-${Date.now().toString(36)}`,
+      code: coupon.code.trim().toUpperCase(),
+      batchName: coupon.batchName || coupon.applicableBatch || 'All',
+      applicableBatch: coupon.applicableBatch || coupon.batchName || 'All',
+      discountType: dType,
+      discountValue: dVal,
+      discountPercent: dType === 'percentage' ? dVal : undefined,
+      discountAmount: dType === 'fixed' ? dVal : undefined,
+      isActive: coupon.isActive ?? coupon.active ?? true,
+      active: coupon.active ?? coupon.isActive ?? true,
+    };
+    setCoupons(prev => {
+      const next = [newCoupon, ...prev];
+      saveToStorage('sim_coupons', next);
+      return next;
+    });
+    addAuditLog({ action: 'Coupon Created', userId: 'admin', userName: 'Administrator', details: `Created coupon code: ${newCoupon.code}` });
+  };
+
+  const updateCoupon = (id: string, updates: Partial<BatchCoupon>) => {
+    setCoupons(prev => {
+      const next = prev.map(c => {
+        if (c.id !== id) return c;
+        const merged = { ...c, ...updates };
+        if (updates.active !== undefined) merged.isActive = updates.active;
+        if (updates.isActive !== undefined) merged.active = updates.isActive;
+        if (updates.applicableBatch !== undefined) merged.batchName = updates.applicableBatch;
+        if (updates.batchName !== undefined) merged.applicableBatch = updates.batchName;
+        if (updates.code) merged.code = updates.code.toUpperCase();
+        return merged;
+      });
+      saveToStorage('sim_coupons', next);
+      return next;
+    });
+  };
+
+  const deleteCoupon = (id: string) => {
+    setCoupons(prev => {
+      const next = prev.filter(c => c.id !== id);
+      saveToStorage('sim_coupons', next);
+      return next;
+    });
+  };
+
+  const applyBatchRegistration = ({
+    studentId,
+    batchName,
+    couponCode,
+    referralCode,
+  }: {
+    studentId: string;
+    batchName: string;
+    couponCode?: string;
+    referralCode?: string;
+  }) => {
+    const student = users.find(u => u.id === studentId || u.email.toLowerCase() === studentId.toLowerCase());
+    const batch = cohortBatches.find(b => b.name === batchName || b.id === batchName);
+    const baseFee = batch?.fee || 399;
+    let couponDiscount = 0;
+
+    const cleanCoupon = (couponCode || '').trim().toUpperCase();
+    if (cleanCoupon) {
+      const foundCoupon = coupons.find(c => c.code.toUpperCase() === cleanCoupon && (c.isActive ?? c.active ?? true));
+      if (foundCoupon) {
+        const val = foundCoupon.discountValue ?? foundCoupon.discountPercent ?? foundCoupon.discountAmount ?? 0;
+        const type = foundCoupon.discountType || (foundCoupon.discountAmount ? 'fixed' : 'percentage');
+        if (type === 'percentage') {
+          couponDiscount = (baseFee * val) / 100;
+        } else {
+          couponDiscount = Math.min(baseFee, val);
+        }
+      }
+    }
+
+    let referralDiscount = 0;
+    let referrerBonus = 0;
+    let referrerUser: User | undefined;
+    const cleanRef = (referralCode || '').trim().toUpperCase();
+    if (cleanRef) {
+      referrerUser = users.find(
+        u => u.referralCode && u.referralCode.toUpperCase() === cleanRef && u.id !== student?.id
+      );
+      if (referrerUser) {
+        referralDiscount = (baseFee * 10) / 100; // Extra 10% discount for student
+        referrerBonus = 50; // $50 credit for referrer
+      }
+    }
+
+    const finalPrice = Math.max(0, baseFee - couponDiscount - referralDiscount);
+
+    if (student) {
+      updateUser(student.id, {
+        batch: batchName,
+        isPaid: true,
+      }, 'admin');
+    }
+
+    if (referrerUser) {
+      const currentCredits = Number(referrerUser.referralCredits || 0);
+      updateUser(referrerUser.id, {
+        referralCredits: currentCredits + referrerBonus,
+      }, 'admin');
+
+      const record: ReferralRecord = {
+        id: generateId(),
+        referrerId: referrerUser.id,
+        referrerName: referrerUser.name,
+        referrerCode: cleanRef,
+        referredId: student?.id || studentId,
+        referredName: student?.name || 'Student',
+        referredStudentName: student?.name || 'Student',
+        batchName,
+        discountPercent: 10,
+        discountApplied: referralDiscount,
+        rewardAmount: referrerBonus,
+        createdAt: new Date().toISOString(),
+      };
+      setReferralRecords(prev => {
+        const next = [record, ...prev];
+        saveToStorage('sim_referral_records', next);
+        return next;
+      });
+
+      addNotification({
+        title: 'Referral Bonus Credited! 🎁',
+        message: `${student?.name || 'A student'} enrolled in ${batchName} with your referral code ${cleanRef}! You received $${referrerBonus} reward credit.`,
+        type: 'referral',
+        targetRole: referrerUser.role,
+      });
+    }
+
+    return {
+      success: true,
+      message: `Enrolled successfully in ${batchName}! Account upgraded to Paid Access.`,
+      originalPrice: baseFee,
+      couponDiscount,
+      referralDiscount,
+      finalPrice,
+      referrerBonus: referrerUser ? referrerBonus : 0,
+    };
   };
 
   const [studentProgressList, setStudentProgressList] = useState<StudentCurriculumProgress[]>(() => {
@@ -929,7 +1290,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         id: r.id,
         name: r.name,
         email: r.email,
-        phone: r.phone || '',
+        phone: r.phone || localMatch?.phone || '',
+        whatsapp: r.whatsapp || localMatch?.whatsapp || '',
+        address: r.address || localMatch?.address || '',
+        city: r.city || localMatch?.city || '',
+        country: r.country || localMatch?.country || '',
+        emergencyContact: r.emergencyContact || localMatch?.emergencyContact || '',
         password: localMatch?.password || '',
         role: r.role,
         avatar: r.avatar || localMatch?.avatar || '👤',
@@ -938,6 +1304,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         targetExam: r.targetExam,
         status,
         accessPermissions: normalizePermissions(r.accessPermissions, status === 'active'),
+        isPaid: typeof r.isPaid === 'boolean' ? r.isPaid : (localMatch?.isPaid ?? false),
+        referralCode: r.referralCode || localMatch?.referralCode,
+        referralCredits: typeof r.referralCredits === 'number' ? r.referralCredits : localMatch?.referralCredits,
         ...(r.selfRegisteredAdmin ? { selfRegisteredAdmin: true } : {}),
         ...(r.passwordResetRequested ? { passwordResetRequested: true } : {}),
         ...(r.hasActiveResetCode ? { hasActiveResetCode: true } : {}),
@@ -1271,18 +1640,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  // Resources (Admin and Faculty Can Add)
+  // Resources (Admin, Faculty and Consultant Can Add)
   const addResource = (resource: Omit<Resource, 'id' | 'date'> & { id?: string }, actorRole?: string) => {
-    if (actorRole && actorRole !== 'admin' && actorRole !== 'faculty') {
-      console.warn('[DataContext] Security: ONLY Admin and Faculty can add resources.');
+    if (actorRole && actorRole !== 'admin' && actorRole !== 'faculty' && actorRole !== 'consultant') {
+      console.warn('[DataContext] Security: ONLY Admin, Faculty and Consultant can add resources.');
       return;
     }
     const resourceId = resource.id || generateId();
+    const isFreeType = isResourceFree(resource);
     const newResource: Resource = {
       ...resource,
       id: resourceId,
       date: new Date().toISOString().split('T')[0],
       batch: resource.batch || 'All',
+      isPaid: typeof resource.isPaid === 'boolean' ? resource.isPaid : !isFreeType,
+      accessTier: typeof resource.isPaid === 'boolean' ? (resource.isPaid ? 'paid' : 'free') : (isFreeType ? 'free' : 'paid'),
     };
     setResources(prev => {
       const rTitle = (newResource.title || '').trim().toLowerCase();
@@ -1301,7 +1673,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       return [newResource, ...prev];
     });
-    addAuditLog({ action: 'Resource Uploaded', userId: resource.uploaderId, userName: resource.uploaderName, details: `Uploaded: ${resource.title}` });
+    addAuditLog({ action: 'Resource Uploaded', userId: resource.uploaderId, userName: resource.uploaderName, details: `Uploaded: ${resource.title} (${newResource.isPaid ? 'Paid' : 'Free'})` });
   };
 
   const deleteResource = (id: string, actorRole?: string) => {
@@ -1315,11 +1687,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const updateResource = (id: string, data: Partial<Resource>, actorRole?: string) => {
-    if (actorRole && actorRole !== 'admin' && actorRole !== 'faculty') {
-      console.warn('[DataContext] Security: ONLY Admin and Faculty can update resources.');
+    if (actorRole && actorRole !== 'admin' && actorRole !== 'faculty' && actorRole !== 'consultant') {
+      console.warn('[DataContext] Security: ONLY Admin, Faculty and Consultant can update resources.');
       return;
     }
-    setResources(prev => prev.map(r => r.id === id ? { ...r, ...data } : r));
+    setResources(prev => prev.map(r => r.id === id ? {
+      ...r,
+      ...data,
+      ...(typeof data.isPaid === 'boolean' ? { isPaid: data.isPaid, accessTier: data.isPaid ? 'paid' : 'free' } : {})
+    } : r));
+    addAuditLog({ action: 'Resource Updated', userId: 'admin', userName: 'Administrator', details: `Updated resource ${id}` });
   };
 
   // Announcements
@@ -1456,6 +1833,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return;
     }
     setCommunityMessages(prev => prev.filter(m => m.id !== id));
+  };
+
+  const updateCommunityMessage = (id: string, message: string) => {
+    setCommunityMessages(prev => prev.map(m => m.id === id ? { ...m, message } : m));
   };
 
   const togglePinMessage = (id: string) => {
@@ -2140,12 +2521,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
     <DataContext.Provider value={{
       users, addUser, updateUser, deleteUser, suspendAdminAccount, deleteOwnUserAccount, getUserById, getUsersByRole, allowAllUsersAccess, refreshUsersFromBackend, canRegisterAdmin,
       departments, addDepartment, deleteDepartment, updateDepartment,
-      cohortBatches, addCohortBatch, deleteCohortBatch,
+      cohortBatches, addCohortBatch, deleteCohortBatch, updateCohortBatch,
+      curriculumSubjects, addCurriculumSubject, updateCurriculumSubject, deleteCurriculumSubject,
+      coupons, addCoupon, updateCoupon, deleteCoupon,
+      referralRecords, applyBatchRegistration,
       courses, addCourse, deleteCourse, updateCourse, enrollStudents, unenrollStudent,
       resources, addResource, deleteResource, updateResource,
       announcements, addAnnouncement, deleteAnnouncement, updateAnnouncement,
       calendarEvents, addCalendarEvent, deleteCalendarEvent,
-      communityMessages, addCommunityMessage, addCommunityReply, deleteCommunityMessage, togglePinMessage,
+      communityMessages, addCommunityMessage, addCommunityReply, deleteCommunityMessage, updateCommunityMessage, togglePinMessage,
       quizzes, addQuiz, deleteQuiz, updateQuiz,
       notifications, addNotification, markNotificationRead, markAllRead,
       auditLogs, addAuditLog,

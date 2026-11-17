@@ -191,8 +191,8 @@ try {
   assert.equal(stuMcq.limit, 0);
 
   const conUpload = rl.consumeRateLimit('content:upload_resource', 'consultant', 'con-1', now);
-  assert.equal(conUpload.allowed, false);
-  assert.equal(conUpload.reason, 'role_forbidden');
+  assert.equal(conUpload.allowed, true, 'Consultant permitted to upload resources / test series');
+  assert.equal(conUpload.remaining, 9);
 
   // Faculty vs Admin quotas for AI MCQ Generator
   for (let i = 0; i < 8; i++) {

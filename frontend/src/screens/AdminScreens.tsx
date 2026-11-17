@@ -11,6 +11,9 @@ import {
   RESOURCE_ACCESS_MODULES,
   normalizePermissions,
   deduplicateCompletedChapters,
+  isResourceFree,
+  CurriculumSubject,
+  BatchCoupon,
 } from '../context/DataContext';
 import { Header, StatusBadge, EmptyState, RateLimitAlert, AccessRestrictedScreen } from '../components/Navigation';
 import { signUpUser } from '../features/auth';
@@ -27,6 +30,7 @@ import { useAdmin, adminService } from '../features/admin';
 import { useAssessments } from '../features/assessments';
 import { AdminAIMCQGenerator } from '../components/AdminAIMCQGenerator';
 import { StudentStudyProgressModal } from '../components/StudentStudyProgressModal';
+import { ContactDetailsCard } from '../components/ContactDetailsCard';
 
 // ==================== OPERATIONAL ADMIN DASHBOARD ====================
 export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) => void }) {
@@ -669,11 +673,24 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
     }
   };
 
+  const [modalIsPaid, setModalIsPaid] = useState<boolean>(false);
+  const [modalPhone, setModalPhone] = useState<string>('');
+  const [modalEmail, setModalEmail] = useState<string>('');
+  const [modalWhatsapp, setModalWhatsapp] = useState<string>('');
+  const [modalAddress, setModalAddress] = useState<string>('');
+  const [modalCity, setModalCity] = useState<string>('');
+
   const openAccessModal = (target: User) => {
     setAccessModalUser(target);
     setIssuedResetCode('');
     setAdminTempPassword('');
     setResetActionNote('');
+    setModalIsPaid(typeof target.isPaid === 'boolean' ? target.isPaid : (target.role === 'admin' || target.role === 'faculty' || target.role === 'consultant'));
+    setModalPhone(target.phone || '');
+    setModalEmail(target.email || '');
+    setModalWhatsapp((target as any).whatsapp || target.phone || '');
+    setModalAddress((target as any).address || '');
+    setModalCity((target as any).city || '');
     const defaultStatus: AccountStatus = target.status === 'pending' ? 'active' : target.status;
     setModalStatus(defaultStatus);
     setModalBatch(target.batch || '');
@@ -697,7 +714,13 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
       {
         status: modalStatus,
         batch: modalBatch,
+        isPaid: modalIsPaid,
         accessPermissions: finalPerms,
+        phone: modalPhone.trim() || accessModalUser.phone,
+        email: modalEmail.trim() || accessModalUser.email,
+        whatsapp: modalWhatsapp.trim(),
+        address: modalAddress.trim(),
+        city: modalCity.trim(),
       },
       'admin',
       currentUser?.email
@@ -932,7 +955,9 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-gray-400 truncate">{u.email}</p>
+                    <p className="text-[10px] text-gray-400 truncate">
+                      {u.email} {u.phone ? `• ${u.phone}` : ''}
+                    </p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className={`badge text-[9px] py-0 px-1.5 ${
                         u.role === 'student'
@@ -945,6 +970,17 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                       }`}>
                         {u.role}
                       </span>
+                      {u.role === 'student' && (
+                        u.isPaid ? (
+                          <span className="badge badge-emerald text-[8px] py-0 px-1 font-bold">
+                            Paid Student
+                          </span>
+                        ) : (
+                          <span className="badge badge-yellow text-[8px] py-0 px-1 font-bold">
+                            Free Tier
+                          </span>
+                        )
+                      )}
                       <span className={`text-[10px] font-semibold flex items-center gap-1 ${
                         u.status === 'active'
                           ? 'text-emerald-600'
@@ -1113,6 +1149,111 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                   <option key={b.id} value={b.name}>{b.name}</option>
                 ))}
               </select>
+            </div>
+
+            {/* 2b. Student Access Tier (Free vs Paid Management) */}
+            {accessModalUser?.role === 'student' && (
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">
+                  Student Access Tier (Free vs Paid)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalIsPaid(false)}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                      !modalIsPaid
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    <i className="fas fa-gift text-xs" />
+                    <span>Free Tier (Test Series & PYQ)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalIsPaid(true)}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                      modalIsPaid
+                        ? 'bg-teal-600 text-white shadow-xs'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    <i className="fas fa-lock text-xs" />
+                    <span>Paid Tier (All Resources)</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 2c. Contact Details (Admin Editable) */}
+            <div className="space-y-2 p-3 bg-gray-50/90 rounded-2xl border border-gray-200">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-bold text-gray-800 flex items-center gap-1.5">
+                  <i className="fas fa-address-book text-teal-600" />
+                  <span>Contact Details</span>
+                </label>
+                <span className="text-[9px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
+                  Admin Editable
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-gray-600 block mb-0.5">Phone *</label>
+                  <input
+                    type="text"
+                    value={modalPhone}
+                    onChange={(e) => setModalPhone(e.target.value)}
+                    placeholder="+1 555-0102"
+                    className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-gray-600 block mb-0.5">WhatsApp</label>
+                  <input
+                    type="text"
+                    value={modalWhatsapp}
+                    onChange={(e) => setModalWhatsapp(e.target.value)}
+                    placeholder="+1 555-0102"
+                    className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-gray-600 block mb-0.5">Email Address *</label>
+                <input
+                  type="email"
+                  value={modalEmail}
+                  onChange={(e) => setModalEmail(e.target.value)}
+                  placeholder="user@medical.lms"
+                  className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-bold text-gray-600 block mb-0.5">City</label>
+                  <input
+                    type="text"
+                    value={modalCity}
+                    onChange={(e) => setModalCity(e.target.value)}
+                    placeholder="Rome, Delhi"
+                    className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-gray-600 block mb-0.5">Street Address</label>
+                  <input
+                    type="text"
+                    value={modalAddress}
+                    onChange={(e) => setModalAddress(e.target.value)}
+                    placeholder="Via Roma 42"
+                    className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* 3. Granular Resource Permissions */}
@@ -1375,7 +1516,8 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
 
 // ==================== ADMIN BATCHES (ONLY BATCHES IN BATCHES TAB) ====================
 export function AdminDepartments({ onBack }: { onBack: () => void }) {
-  const { users, cohortBatches, addCohortBatch, deleteCohortBatch } = useData();
+  const { users, cohortBatches, addCohortBatch, deleteCohortBatch, updateCohortBatch, coupons, addCoupon, updateCoupon, deleteCoupon, referralRecords } = useData();
+  const [activeSection, setActiveSection] = useState<'batches' | 'coupons'>('batches');
   const [selectedBatchModal, setSelectedBatchModal] = useState<{ batch: string; deptName: string; subjects: string[] } | null>(null);
   const [batchTab, setBatchTab] = useState<'students' | 'courses'>('students');
   const [showForm, setShowForm] = useState(false);
@@ -1383,21 +1525,41 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
   const [batchSession, setBatchSession] = useState('');
   const [batchTargetCourse, setBatchTargetCourse] = useState('');
   const [batchMaxStudents, setBatchMaxStudents] = useState<number | string>(25);
+  const [batchFee, setBatchFee] = useState<number | string>(299);
+
+  // Edit batch modal state
+  const [editingBatch, setEditingBatch] = useState<any | null>(null);
+  const [editBatchName, setEditBatchName] = useState('');
+  const [editBatchSession, setEditBatchSession] = useState('');
+  const [editBatchTargetCourse, setEditBatchTargetCourse] = useState('');
+  const [editBatchMaxStudents, setEditBatchMaxStudents] = useState<number | string>(25);
+  const [editBatchFee, setEditBatchFee] = useState<number | string>(299);
+
+  // Add coupon modal state
+  const [showAddCouponModal, setShowAddCouponModal] = useState(false);
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponDesc, setNewCouponDesc] = useState('');
+  const [newCouponDiscountType, setNewCouponDiscountType] = useState<'percentage' | 'fixed'>('percentage');
+  const [newCouponDiscountValue, setNewCouponDiscountValue] = useState<number | string>(20);
+  const [newCouponBatch, setNewCouponBatch] = useState('All');
 
   const handleAddBatch = () => {
     if (!batchName.trim()) return;
     const maxVal = Number(batchMaxStudents);
+    const feeVal = Number(batchFee);
     addCohortBatch({
       name: batchName.trim(),
       session: batchSession.trim() || 'Custom Academic Session',
       season: 'Academic Cohort',
       maxStudents: maxVal > 0 ? maxVal : 25,
       targetCourse: batchTargetCourse.trim() || 'NEET & IMAT Aspirants',
+      fee: feeVal > 0 ? feeVal : 299,
     });
     setBatchName('');
     setBatchSession('');
     setBatchTargetCourse('');
     setBatchMaxStudents(25);
+    setBatchFee(299);
     setShowForm(false);
   };
 
@@ -1414,55 +1576,93 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
           </button>
         }
       />
+      {/* Section Tabs Switcher */}
+      <div className="grid grid-cols-2 p-1.5 bg-gray-100 border-b border-gray-200 text-xs font-bold">
+        <button
+          type="button"
+          onClick={() => setActiveSection('batches')}
+          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+            activeSection === 'batches' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <i className="fas fa-layer-group text-xs" />
+          <span>Academic Batches ({cohortBatches.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection('coupons')}
+          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
+            activeSection === 'coupons' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <i className="fas fa-ticket-alt text-xs" />
+          <span>Coupons & Referrals ({coupons.length})</span>
+        </button>
+      </div>
+
       <div className="p-4 space-y-3.5">
-        {showForm && (
-          <div className="card border-2 border-teal-200 space-y-2.5 animate-slide-up">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-800">Create New Academic Batch</h3>
-              <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600 text-xs">
-                <i className="fas fa-times" />
-              </button>
-            </div>
-            <input
-              value={batchName}
-              onChange={(e) => setBatchName(e.target.value)}
-              placeholder="Batch Name * (e.g., Batch 3 (Sept))"
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
-            />
-            <input
-              value={batchSession}
-              onChange={(e) => setBatchSession(e.target.value)}
-              placeholder="Session Timeline (e.g., Sept – Feb • Autumn Intake)"
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
-            />
-            <input
-              value={batchTargetCourse}
-              onChange={(e) => setBatchTargetCourse(e.target.value)}
-              placeholder="Target User / Target Course * (e.g., NEET-UG & IMAT Aspirants)"
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
-            />
-            <div>
-              <label className="text-[11px] font-bold text-gray-700 block mb-1">
-                Batch Enrollment Capacity (Max Students)
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="500"
-                value={batchMaxStudents}
-                onChange={(e) => setBatchMaxStudents(e.target.value)}
-                placeholder="Maximum students (e.g., 25)"
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
-              />
-              <p className="text-[10px] text-gray-400 mt-0.5">
-                New students cannot enroll into this batch once the capacity limit is reached.
-              </p>
-            </div>
-            <button onClick={handleAddBatch} className="btn-primary w-full py-2">
-              Add Batch Cohort
-            </button>
-          </div>
-        )}
+        {activeSection === 'batches' ? (
+          <>
+            {showForm && (
+              <div className="card border-2 border-teal-200 space-y-2.5 animate-slide-up">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-gray-800">Create New Academic Batch</h3>
+                  <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600 text-xs">
+                    <i className="fas fa-times" />
+                  </button>
+                </div>
+                <input
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  placeholder="Batch Name * (e.g., Batch 3 (Sept))"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                />
+                <input
+                  value={batchSession}
+                  onChange={(e) => setBatchSession(e.target.value)}
+                  placeholder="Session Timeline (e.g., Sept – Feb • Autumn Intake)"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                />
+                <input
+                  value={batchTargetCourse}
+                  onChange={(e) => setBatchTargetCourse(e.target.value)}
+                  placeholder="Target User / Target Course * (e.g., NEET-UG & IMAT Aspirants)"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] font-bold text-gray-700 block mb-1">
+                      Capacity (Max Students)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="500"
+                      value={batchMaxStudents}
+                      onChange={(e) => setBatchMaxStudents(e.target.value)}
+                      placeholder="e.g. 25"
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-gray-700 block mb-1">
+                      Batch Fee ($ USD)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={batchFee}
+                      onChange={(e) => setBatchFee(e.target.value)}
+                      placeholder="e.g. 299"
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+                    />
+                  </div>
+                </div>
+                <button onClick={handleAddBatch} className="btn-primary w-full py-2">
+                  Add Batch Cohort
+                </button>
+              </div>
+            )}
 
         {/* Batches Overview Cards */}
         {cohortBatches.length === 0 ? (
@@ -1514,19 +1714,36 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
                     </div>
                   </div>
 
-                  {/* Delete Batch Button for Admin */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(`Are you sure you want to delete "${b.name}"? This action cannot be undone.`)) {
-                        deleteCohortBatch(b.id, 'admin');
-                      }
-                    }}
-                    className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                    title={`Delete batch ${b.name}`}
-                  >
-                    <i className="fas fa-trash-alt text-xs" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBatch(b);
+                        setEditBatchName(b.name);
+                        setEditBatchSession(b.session || '');
+                        setEditBatchTargetCourse(b.targetCourse || '');
+                        setEditBatchMaxStudents(b.maxStudents || 25);
+                        setEditBatchFee(b.fee || 299);
+                      }}
+                      className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition"
+                      title={`Edit batch ${b.name}`}
+                    >
+                      <i className="fas fa-edit text-xs" />
+                    </button>
+                    {/* Delete Batch Button for Admin */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Are you sure you want to delete "${b.name}"? This action cannot be undone.`)) {
+                          deleteCohortBatch(b.id, 'admin');
+                        }
+                      }}
+                      className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                      title={`Delete batch ${b.name}`}
+                    >
+                      <i className="fas fa-trash-alt text-xs" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Batch Metrics & Student Avatars */}
@@ -1553,8 +1770,8 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
                         )}
                       </div>
 
-                      <span className="text-[10px] font-semibold text-gray-500">
-                        7 Core Subjects
+                      <span className="text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-lg border border-teal-200">
+                        Fee: ${b.fee || 299} • 7 Core Subjects
                       </span>
                     </div>
                   );
@@ -1579,7 +1796,284 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
           })}
         </div>
         )}
+          </>
+        ) : (
+          /* Coupons and Referral Management View */
+          <div className="space-y-4 animate-fade-in">
+            {/* Header / Add Coupon Button */}
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-800">Batch Registration Coupons</h3>
+                <p className="text-xs text-gray-500">Manage promotional discounts applicable during batch enrollments</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddCouponModal(true)}
+                className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <i className="fas fa-plus text-[10px]" />
+                <span>New Coupon</span>
+              </button>
+            </div>
+
+            {/* Coupons List */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {coupons.map((c) => (
+                <div key={c.id} className="card p-3 border border-gray-200 bg-white space-y-2 mb-0 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-extrabold text-xs text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
+                        {c.code}
+                      </span>
+                      <span className={`badge ${c.active ? 'badge-teal' : 'badge-gray'} text-[9px]`}>
+                        {c.active ? 'Active' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => updateCoupon(c.id, { active: !c.active })}
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${
+                          c.active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {c.active ? 'Disable' : 'Enable'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCoupon(c.id)}
+                        className="w-6 h-6 rounded text-red-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center text-xs transition"
+                        title="Delete coupon"
+                      >
+                        <i className="fas fa-trash" />
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-700 font-medium">{c.description}</p>
+                  <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
+                    <span>Discount: <strong>{c.discountType === 'percentage' ? `${c.discountValue}% OFF` : `$${c.discountValue} OFF`}</strong></span>
+                    <span>Applies: <strong>{c.applicableBatch || 'All Batches'}</strong></span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Referral Audit Log & Rewards */}
+            <div className="card space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs">
+                    <i className="fas fa-gift" />
+                  </span>
+                  <div>
+                    <h3 className="text-xs font-extrabold text-gray-800">Referral Program Logs</h3>
+                    <p className="text-[10px] text-gray-500">Dual discount records (10% student discount + $50 referrer reward)</p>
+                  </div>
+                </div>
+                <span className="badge badge-purple text-[9px] font-bold">{referralRecords.length} Referrals</span>
+              </div>
+
+              {referralRecords.length === 0 ? (
+                <p className="text-xs text-gray-400 italic py-2 text-center">No student referrals recorded yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-gray-100 text-[10px] text-gray-400 uppercase">
+                        <th className="py-1.5 px-2">Date</th>
+                        <th className="py-1.5 px-2">Referrer</th>
+                        <th className="py-1.5 px-2">Enrolled Student</th>
+                        <th className="py-1.5 px-2">Batch</th>
+                        <th className="py-1.5 px-2">Referrer Bonus</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {referralRecords.map(r => (
+                        <tr key={r.id} className="text-gray-700">
+                          <td className="py-1.5 px-2 text-[10px] text-gray-400">{r.createdAt.split('T')[0]}</td>
+                          <td className="py-1.5 px-2 font-semibold text-indigo-700">{r.referrerName}</td>
+                          <td className="py-1.5 px-2 font-medium">{r.referredStudentName}</td>
+                          <td className="py-1.5 px-2">{r.batchName}</td>
+                          <td className="py-1.5 px-2 font-bold text-emerald-600">+${r.discountApplied}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Edit Batch Modal */}
+      {editingBatch && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Cohort Batch</h3>
+              <button onClick={() => setEditingBatch(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Batch Name *</label>
+              <input
+                value={editBatchName}
+                onChange={(e) => setEditBatchName(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Session Timeline</label>
+              <input
+                value={editBatchSession}
+                onChange={(e) => setEditBatchSession(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Target Course / Category</label>
+              <input
+                value={editBatchTargetCourse}
+                onChange={(e) => setEditBatchTargetCourse(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Max Students</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={editBatchMaxStudents}
+                  onChange={(e) => setEditBatchMaxStudents(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Batch Fee ($ USD)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editBatchFee}
+                  onChange={(e) => setEditBatchFee(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-teal-800"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setEditingBatch(null)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={() => {
+                  if (!editBatchName.trim()) return;
+                  updateCohortBatch(editingBatch.id, {
+                    name: editBatchName.trim(),
+                    session: editBatchSession.trim(),
+                    targetCourse: editBatchTargetCourse.trim(),
+                    maxStudents: Number(editBatchMaxStudents) || 25,
+                    fee: Number(editBatchFee) || 299,
+                  }, 'admin');
+                  setEditingBatch(null);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Coupon Modal */}
+      {showAddCouponModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Create Batch Coupon</h3>
+              <button onClick={() => setShowAddCouponModal(false)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Coupon Code *</label>
+              <input
+                value={newCouponCode}
+                onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                placeholder="e.g. FLASH30, DIWALI50"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono uppercase font-bold"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Description *</label>
+              <input
+                value={newCouponDesc}
+                onChange={(e) => setNewCouponDesc(e.target.value)}
+                placeholder="e.g. 30% off for Early Aspirants"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Discount Type</label>
+                <select
+                  value={newCouponDiscountType}
+                  onChange={(e) => setNewCouponDiscountType(e.target.value as any)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                >
+                  <option value="percentage">Percentage (%)</option>
+                  <option value="fixed">Fixed ($ USD)</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Value</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={newCouponDiscountValue}
+                  onChange={(e) => setNewCouponDiscountValue(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Applicable Batch</label>
+              <select
+                value={newCouponBatch}
+                onChange={(e) => setNewCouponBatch(e.target.value)}
+                className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              >
+                <option value="All">All Batches</option>
+                {cohortBatches.map(b => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setShowAddCouponModal(false)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={() => {
+                  if (!newCouponCode.trim()) return;
+                  addCoupon({
+                    code: newCouponCode.trim().toUpperCase(),
+                    discountType: newCouponDiscountType,
+                    discountValue: Number(newCouponDiscountValue) || 10,
+                    applicableBatch: newCouponBatch,
+                    description: newCouponDesc.trim() || `${newCouponDiscountValue}${newCouponDiscountType === 'percentage' ? '%' : '$'} discount coupon`,
+                    active: true,
+                  });
+                  setNewCouponCode('');
+                  setNewCouponDesc('');
+                  setShowAddCouponModal(false);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Create Coupon
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Batch Joined Students & Courses to Study Modal */}
       {selectedBatchModal && (
@@ -1741,6 +2235,8 @@ const CORE_CURRICULUM_SUBJECTS = [
 ];
 
 export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNavigate?: (screen: string, data?: any) => void }) {
+  const { curriculumSubjects, addCurriculumSubject, updateCurriculumSubject, deleteCurriculumSubject } = useData();
+
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const saved = sessionStorage.getItem('lms_curriculum_active_subject');
@@ -1749,6 +2245,19 @@ export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNav
     return 'subj-biology';
   });
 
+  const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
+  const [newSubName, setNewSubName] = useState('');
+  const [newSubCode, setNewSubCode] = useState('');
+  const [newSubIcon, setNewSubIcon] = useState('fa-book');
+  const [newSubDesc, setNewSubDesc] = useState('');
+
+  const [editingSubject, setEditingSubject] = useState<CurriculumSubject | null>(null);
+  const [editSubName, setEditSubName] = useState('');
+  const [editSubCode, setEditSubCode] = useState('');
+  const [editSubIcon, setEditSubIcon] = useState('fa-book');
+
+  const subjectsList = curriculumSubjects && curriculumSubjects.length > 0 ? curriculumSubjects : CORE_CURRICULUM_SUBJECTS;
+
   const handleSelectSubject = (id: string) => {
     setSelectedSubjectId(id);
     try {
@@ -1756,37 +2265,118 @@ export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNav
     } catch { }
   };
 
+  const handleCreateSubject = () => {
+    if (!newSubName.trim()) return;
+    addCurriculumSubject({
+      name: newSubName.trim(),
+      code: newSubCode.trim().toUpperCase() || newSubName.trim().slice(0, 4).toUpperCase(),
+      icon: newSubIcon.trim() || 'fa-book',
+      description: newSubDesc.trim() || undefined,
+    });
+    setNewSubName('');
+    setNewSubCode('');
+    setNewSubDesc('');
+    setShowAddSubjectModal(false);
+  };
+
+  const handleUpdateSubject = () => {
+    if (!editingSubject || !editSubName.trim()) return;
+    updateCurriculumSubject(editingSubject.id, {
+      name: editSubName.trim(),
+      code: editSubCode.trim().toUpperCase() || editingSubject.code,
+      icon: editSubIcon.trim() || editingSubject.icon,
+    });
+    setEditingSubject(null);
+  };
+
+  const handleDeleteSubject = (id: string) => {
+    if (confirm('Are you sure you want to delete this curriculum subject?')) {
+      deleteCurriculumSubject(id);
+      if (selectedSubjectId === id) {
+        setSelectedSubjectId('subj-biology');
+      }
+    }
+  };
+
   return (
     <div>
       <Header
         title="Academic Curriculum"
-        subtitle="7 Core Subjects • Academic Hierarchy"
+        subtitle={`${subjectsList.length} Subjects • Complete Admin Control`}
         showBack
         onBack={onBack}
+        rightAction={
+          <button
+            onClick={() => setShowAddSubjectModal(true)}
+            className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center text-sm transition"
+            title="Add New Subject"
+          >
+            <i className="fas fa-plus" />
+          </button>
+        }
       />
 
-      {/* 7 Bold Subjects Selector */}
+      {/* Curriculum Subjects Selector & Administration */}
       <div className="px-4 pt-3 pb-2.5 bg-gray-50 border-b border-gray-200">
-        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-          <i className="fas fa-layer-group text-teal-600 text-[11px]" />
-          <span>Curriculum Hierarchy Subjects:</span>
-        </p>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+            <i className="fas fa-layer-group text-teal-600 text-[11px]" />
+            <span>Curriculum Hierarchy Subjects:</span>
+          </p>
+          <button
+            onClick={() => setShowAddSubjectModal(true)}
+            className="text-[10px] font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1"
+          >
+            <i className="fas fa-plus-circle text-[9px]" />
+            <span>Add Subject</span>
+          </button>
+        </div>
         <div className="flex flex-wrap gap-1.5 pb-1">
-          {CORE_CURRICULUM_SUBJECTS.map((sub) => {
+          {subjectsList.map((sub) => {
             const isActive = selectedSubjectId === sub.id;
             return (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => handleSelectSubject(sub.id)}
-                className={`px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs ${isActive
-                    ? 'bg-teal-600 text-white shadow-xs ring-2 ring-teal-300 font-bold'
-                    : 'bg-white border border-gray-200 text-gray-800 hover:bg-teal-50 hover:text-teal-700 font-bold'
-                  }`}
-              >
-                <i className={`fas ${sub.icon} text-xs`} />
-                <span className="font-bold">{sub.name}</span>
-              </button>
+              <div key={sub.id} className="relative inline-flex items-center">
+                <button
+                  type="button"
+                  onClick={() => handleSelectSubject(sub.id)}
+                  className={`px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs ${isActive
+                      ? 'bg-teal-600 text-white shadow-xs ring-2 ring-teal-300 font-bold pr-14'
+                      : 'bg-white border border-gray-200 text-gray-800 hover:bg-teal-50 hover:text-teal-700 font-bold'
+                    }`}
+                >
+                  <i className={`fas ${sub.icon} text-xs`} />
+                  <span className="font-bold">{sub.name}</span>
+                </button>
+                {isActive && (
+                  <div className="absolute right-1.5 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingSubject(sub);
+                        setEditSubName(sub.name);
+                        setEditSubCode(sub.code);
+                        setEditSubIcon(sub.icon);
+                      }}
+                      className="w-5 h-5 rounded-full bg-white/20 hover:bg-white/40 text-white text-[9px] flex items-center justify-center transition"
+                      title="Edit Subject"
+                    >
+                      <i className="fas fa-edit" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSubject(sub.id);
+                      }}
+                      className="w-5 h-5 rounded-full bg-red-500/80 hover:bg-red-600 text-white text-[9px] flex items-center justify-center transition"
+                      title="Delete Subject"
+                    >
+                      <i className="fas fa-trash" />
+                    </button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -1802,6 +2392,116 @@ export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNav
           onNavigateToResource={(r) => onNavigate ? onNavigate('resource-view', r) : undefined}
         />
       </div>
+
+      {/* Add Subject Modal */}
+      {showAddSubjectModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Add Curriculum Subject</h3>
+              <button onClick={() => setShowAddSubjectModal(false)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Subject Name *</label>
+              <input
+                value={newSubName}
+                onChange={(e) => setNewSubName(e.target.value)}
+                placeholder="e.g. Pathology, Biochemistry"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Code</label>
+                <input
+                  value={newSubCode}
+                  onChange={(e) => setNewSubCode(e.target.value)}
+                  placeholder="e.g. PATH"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">FontAwesome Icon</label>
+                <input
+                  value={newSubIcon}
+                  onChange={(e) => setNewSubIcon(e.target.value)}
+                  placeholder="fa-microscope"
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Description</label>
+              <input
+                value={newSubDesc}
+                onChange={(e) => setNewSubDesc(e.target.value)}
+                placeholder="Medical curriculum core subject"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setShowAddSubjectModal(false)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={handleCreateSubject}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Add Subject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Subject Modal */}
+      {editingSubject && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Subject: {editingSubject.name}</h3>
+              <button onClick={() => setEditingSubject(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Subject Name *</label>
+              <input
+                value={editSubName}
+                onChange={(e) => setEditSubName(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Code</label>
+                <input
+                  value={editSubCode}
+                  onChange={(e) => setEditSubCode(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Icon</label>
+                <input
+                  value={editSubIcon}
+                  onChange={(e) => setEditSubIcon(e.target.value)}
+                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-mono"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setEditingSubject(null)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={handleUpdateSubject}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save Subject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1809,11 +2509,20 @@ export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNav
 // ==================== ADMIN RESOURCES ====================
 export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onNavigate?: (screen: string, data?: any) => void }) {
   const { user } = useAuth();
-  const { resources: localResources, deleteResource, updateResource } = useData();
+  const { resources: localResources, deleteResource, updateResource, cohortBatches } = useData();
   const { resources: cloudResources, loading: cloudLoading, deleteResource: deleteCloudResource } = useResources();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  // Edit Resource Modal state
+  const [editingResource, setEditingResource] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editType, setEditType] = useState('PDF');
+  const [editSubject, setEditSubject] = useState('');
+  const [editBatch, setEditBatch] = useState('All');
+  const [editIsPaid, setEditIsPaid] = useState<boolean>(true);
+  const [editStatus, setEditStatus] = useState<'published' | 'draft'>('published');
 
   // Merge cloud resources with local DataContext resources
   const allResources = useMemo(() => {
@@ -1879,9 +2588,21 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
         showBack
         onBack={onBack}
         rightAction={
-          cloudLoading ? (
-            <div className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin" title="Syncing cloud resources..." />
-          ) : undefined
+          <div className="flex items-center gap-1.5">
+            {cloudLoading && (
+              <div className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin mr-1" title="Syncing cloud resources..." />
+            )}
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('upload')}
+                className="px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition shadow-xs"
+                title="Upload New Resource"
+              >
+                <i className="fas fa-plus text-[10px]" />
+                <span className="hidden sm:inline">Upload</span>
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -1969,7 +2690,24 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-shrink-0">
+                <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap justify-end">
+                  {/* Free vs Paid Toggle (Admin Management) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const isCurrentlyPaid = !isResourceFree(r);
+                      updateResource(r.id, { isPaid: !isCurrentlyPaid, accessTier: !isCurrentlyPaid ? 'paid' : 'free' });
+                    }}
+                    className="cursor-pointer"
+                    title="Click to toggle Free / Paid access tier"
+                  >
+                    {isResourceFree(r) ? (
+                      <span className="badge badge-emerald text-[9px] font-bold">🎁 Free</span>
+                    ) : (
+                      <span className="badge badge-teal text-[9px] font-bold">🔒 Paid</span>
+                    )}
+                  </button>
+
                   <button
                     onClick={() => handleTogglePublish(r.id, r.status)}
                     className="cursor-pointer"
@@ -1986,6 +2724,21 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
                     title={r.status === 'published' ? 'Move to Draft' : 'Approve & Publish'}
                   >
                     <i className={`fas ${r.status === 'published' ? 'fa-eye-slash' : 'fa-check'} text-[9px]`} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditingResource(r);
+                      setEditTitle(r.title);
+                      setEditType(r.type || 'PDF');
+                      setEditSubject(r.subject || 'General');
+                      setEditBatch(r.batch || 'All');
+                      setEditIsPaid(!isResourceFree(r));
+                      setEditStatus(r.status || 'published');
+                    }}
+                    className="w-7 h-7 rounded-lg text-blue-500 hover:text-blue-700 hover:bg-blue-50 flex items-center justify-center text-xs transition"
+                    title="Edit resource record"
+                  >
+                    <i className="fas fa-edit" />
                   </button>
                   {onNavigate && (
                     <button
@@ -2009,6 +2762,138 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
           </div>
         )}
       </div>
+
+      {/* Edit Resource Modal */}
+      {editingResource && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-md animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Learning Resource</h3>
+              <button onClick={() => setEditingResource(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Title *</label>
+              <input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold"
+                placeholder="Resource title"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Type</label>
+                <select
+                  value={editType}
+                  onChange={(e) => {
+                    const t = e.target.value;
+                    setEditType(t);
+                    setEditIsPaid(!isResourceFree(t));
+                  }}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                >
+                  {['Test Series', 'PYQ', 'Practice', 'Q.Paper', 'PDF', 'Video', 'Notes', 'Assignment', 'Syllabus'].map(t => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Subject</label>
+                <input
+                  value={editSubject}
+                  onChange={(e) => setEditSubject(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                  placeholder="Subject name"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Batch Access</label>
+                <select
+                  value={editBatch}
+                  onChange={(e) => setEditBatch(e.target.value)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                >
+                  <option value="All">All Batches</option>
+                  {cohortBatches.map(b => (
+                    <option key={b.id} value={b.name}>{b.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-gray-700 block mb-1">Publication Status</label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as any)}
+                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Resource Access Tier *</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditIsPaid(false)}
+                  className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${!editIsPaid ? 'bg-emerald-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600'}`}
+                >
+                  <i className="fas fa-gift text-xs" />
+                  <span>Free Tier (Test Series/PYQs)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditIsPaid(true)}
+                  className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${editIsPaid ? 'bg-teal-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600'}`}
+                >
+                  <i className="fas fa-lock text-xs" />
+                  <span>Paid Tier (PDF, Notes, etc.)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingResource(null)}
+                className="btn-secondary flex-1 py-2 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!editTitle.trim()) return;
+                  updateResource(editingResource.id, {
+                    title: editTitle.trim(),
+                    type: editType,
+                    subject: editSubject.trim() || 'General',
+                    batch: editBatch,
+                    isPaid: editIsPaid,
+                    accessTier: editIsPaid ? 'paid' : 'free',
+                    status: editStatus,
+                  });
+                  setEditingResource(null);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmDelete && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
@@ -2036,6 +2921,10 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
 // ==================== ADMIN ANNOUNCEMENTS ====================
 export function AdminAnnouncements({ onBack, onNavigate }: { onBack: () => void; onNavigate: (screen: string) => void }) {
   const { announcements, deleteAnnouncement, updateAnnouncement } = useData();
+  const [editingAnnouncement, setEditingAnnouncement] = useState<any | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editPinned, setEditPinned] = useState(false);
 
   return (
     <div>
@@ -2059,9 +2948,15 @@ export function AdminAnnouncements({ onBack, onNavigate }: { onBack: () => void;
                     <span className="text-[10px] text-gray-400">By {a.authorName}</span>
                     <span className="text-[10px] text-gray-400">{a.date}</span>
                   </div>
-                  <div className="flex gap-2 mt-2">
-                    <button onClick={() => updateAnnouncement(a.id, { pinned: !a.pinned })} className="text-[10px] text-teal-600">{a.pinned ? 'Unpin' : 'Pin'}</button>
-                    <button onClick={() => deleteAnnouncement(a.id)} className="text-[10px] text-red-500"><i className="fas fa-trash mr-1" />Delete</button>
+                  <div className="flex items-center gap-3 mt-2">
+                    <button onClick={() => updateAnnouncement(a.id, { pinned: !a.pinned })} className="text-[10px] text-teal-600 font-semibold cursor-pointer">{a.pinned ? 'Unpin' : 'Pin'}</button>
+                    <button onClick={() => {
+                      setEditingAnnouncement(a);
+                      setEditTitle(a.title);
+                      setEditContent(a.content);
+                      setEditPinned(Boolean(a.pinned));
+                    }} className="text-[10px] text-blue-600 font-semibold cursor-pointer"><i className="fas fa-edit mr-1" />Edit</button>
+                    <button onClick={() => deleteAnnouncement(a.id)} className="text-[10px] text-red-500 font-semibold cursor-pointer"><i className="fas fa-trash mr-1" />Delete</button>
                   </div>
                 </div>
               </div>
@@ -2069,6 +2964,63 @@ export function AdminAnnouncements({ onBack, onNavigate }: { onBack: () => void;
           ))
         )}
       </div>
+
+      {/* Edit Announcement Modal */}
+      {editingAnnouncement && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Announcement</h3>
+              <button onClick={() => setEditingAnnouncement(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Title *</label>
+              <input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Content *</label>
+              <textarea
+                rows={3}
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs resize-none"
+              />
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-700 font-semibold">
+              <input
+                type="checkbox"
+                checked={editPinned}
+                onChange={(e) => setEditPinned(e.target.checked)}
+                className="rounded text-teal-600"
+              />
+              <span>Pin to Top of Announcements</span>
+            </label>
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setEditingAnnouncement(null)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={() => {
+                  if (!editTitle.trim() || !editContent.trim()) return;
+                  updateAnnouncement(editingAnnouncement.id, {
+                    title: editTitle.trim(),
+                    content: editContent.trim(),
+                    pinned: editPinned,
+                  });
+                  setEditingAnnouncement(null);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2229,8 +3181,10 @@ export function AdminCommunity({ onBack }: { onBack: () => void }) {
   const rbac = useRbac();
   const postLimit = useRateLimitGuard('community:post');
   const replyLimit = useRateLimitGuard('community:reply');
-  const { communityMessages, addCommunityMessage, addCommunityReply, deleteCommunityMessage, togglePinMessage } = useData();
+  const { communityMessages, addCommunityMessage, addCommunityReply, deleteCommunityMessage, updateCommunityMessage, togglePinMessage } = useData();
   const [newMessage, setNewMessage] = useState('');
+  const [editingMessage, setEditingMessage] = useState<any | null>(null);
+  const [editText, setEditText] = useState('');
   const [replyTarget, setReplyTarget] = useState<{
     messageId: string;
     replyId?: string;
@@ -2305,7 +3259,17 @@ export function AdminCommunity({ onBack }: { onBack: () => void }) {
                   <span>{msg.time}</span>
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setEditingMessage(msg);
+                    setEditText(msg.message);
+                  }}
+                  className="text-blue-500 hover:text-blue-700 text-xs"
+                  title="Edit message"
+                >
+                  <i className="fas fa-edit" />
+                </button>
                 <button onClick={() => togglePinMessage(msg.id)} className="text-teal-500 text-xs" title="Pin message"><i className="fas fa-thumbtack" /></button>
                 <button onClick={() => deleteCommunityMessage(msg.id, 'admin')} className="text-red-400 hover:text-red-600 text-xs" title="Delete message"><i className="fas fa-trash" /></button>
               </div>
@@ -2421,6 +3385,39 @@ export function AdminCommunity({ onBack }: { onBack: () => void }) {
           </div>
         ))}
       </div>
+
+      {/* Edit Community Message Modal */}
+      {editingMessage && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-800">Edit Message</h3>
+              <button onClick={() => setEditingMessage(null)} className="text-gray-400 hover:text-gray-600 text-xs">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+            <textarea
+              rows={4}
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs resize-none"
+            />
+            <div className="flex gap-2 pt-2">
+              <button onClick={() => setEditingMessage(null)} className="btn-secondary flex-1 py-2 text-xs">Cancel</button>
+              <button
+                onClick={() => {
+                  if (!editText.trim()) return;
+                  updateCommunityMessage(editingMessage.id, editText.trim());
+                  setEditingMessage(null);
+                }}
+                className="flex-1 py-2 bg-teal-600 text-white rounded-xl font-bold text-xs hover:bg-teal-700 transition"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2634,6 +3631,9 @@ export function AdminSettings({ onBack, onNavigate }: { onBack: () => void; onNa
           <p className="text-gray-300 text-xs">{user?.email}</p>
           <span className="badge badge-teal mt-2 inline-block">Administrator</span>
         </div>
+
+        {/* Contact Details Card */}
+        <ContactDetailsCard targetUser={user} />
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-2">

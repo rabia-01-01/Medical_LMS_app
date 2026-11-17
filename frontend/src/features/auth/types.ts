@@ -6,6 +6,8 @@ export type AccountStatus = 'pending' | 'active' | 'suspended';
 
 export interface UserAccessPermissions {
   resources: boolean;
+  resourcesFree: boolean;
+  resourcesPaid: boolean;
   branch: boolean;
   courses: boolean;
   quizzes: boolean;

@@ -403,10 +403,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         prev.status !== nextStatus ||
         prev.batch !== localMatch.batch ||
         prev.role !== localMatch.role ||
+        prev.phone !== localMatch.phone ||
+        (prev as any).whatsapp !== (localMatch as any).whatsapp ||
+        (prev as any).address !== (localMatch as any).address ||
+        (prev as any).city !== (localMatch as any).city ||
+        prev.email !== localMatch.email ||
         JSON.stringify(prev.accessPermissions || {}) !== JSON.stringify(nextPerms);
       if (!changed) return prev;
       const updated: User = {
         ...prev,
+        ...localMatch,
         role: localMatch.role || prev.role,
         batch: localMatch.batch ?? prev.batch,
         status: nextStatus,

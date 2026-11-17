@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useData, hasResourceAccess, Course, Resource, deduplicateCompletedChapters } from '../context/DataContext';
+import { useData, hasResourceAccess, Course, Resource, deduplicateCompletedChapters, isResourceFree } from '../context/DataContext';
 import { Header, StatusBadge, EmptyState, AccessRestrictedScreen, RateLimitAlert } from '../components/Navigation';
 import { useRbac } from '../hooks/useRbac';
 import { useRateLimitGuard } from '../hooks/useRateLimitGuard';
@@ -9,6 +9,7 @@ import { resourceService, normalizeResourceType, useResources, deduplicateAndMer
 import { AssessmentCreator } from '../features/assessments';
 import { AIMCQGenerator } from '../components/AdminAIMCQGenerator';
 import { StudentStudyProgressModal } from '../components/StudentStudyProgressModal';
+import { ContactDetailsCard } from '../components/ContactDetailsCard';
 
 // ==================== FACULTY DASHBOARD ====================
 export function FacultyDashboard({ onNavigate }: { onNavigate: (screen: string, data?: any) => void }) {
@@ -337,16 +338,18 @@ export function FacultyCourses({ onNavigate }: { onNavigate: (screen: string, da
 }
 
 // ==================== UPLOAD RESOURCE ====================
-export function UploadResource({ onBack }: { onBack: () => void }) {
+export function UploadResource({ onBack, defaultType }: { onBack: () => void; defaultType?: string }) {
   const { user } = useAuth();
   const rbac = useRbac();
   const uploadRateLimit = useRateLimitGuard('content:upload_resource');
   const { courses, addResource } = useData();
   const { subjects } = useSubjects();
 
+  const initialType = defaultType || (user?.role === 'consultant' ? 'Test Series' : 'PDF');
+  const initialIsFree = isResourceFree(initialType);
   const [formData, setFormData] = useState({ 
     title: '', 
-    type: 'PDF', 
+    type: initialType, 
     subjectId: '',
     chapterId: '',
     subject: '', 
@@ -358,6 +361,7 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
     mimeType: '',
     readingContent: ''
   });
+  const [isPaid, setIsPaid] = useState<boolean>(!initialIsFree);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -419,7 +423,7 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
       return;
     }
 
-    if (!formData.title || !formData.courseId || !user || (!formData.fileData && !selectedFile)) {
+    if (!formData.title || !user || (!formData.fileData && !selectedFile)) {
       alert('Please fill all required fields and upload a file');
       return;
     }
@@ -459,7 +463,7 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
         readingContent: formData.readingContent.trim() || undefined,
       }, user.id, user.name);
 
-      // 2. DataContext state update with identical id and resolved subject
+      // 2. DataContext state update with identical id, resolved subject and free/paid tier
       addResource({
         id: created.id,
         title: formData.title,
@@ -471,6 +475,8 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
         size: formData.size || created.sizeFormatted || 'Cloud',
         status: 'published',
         batch: 'All',
+        isPaid,
+        accessTier: isPaid ? 'paid' : 'free',
         examCategory: formData.examCategory,
         fileName: formData.fileName,
         fileData: formData.fileData,
@@ -480,7 +486,7 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
         subjectId: formData.subjectId,
         chapterId: formData.chapterId,
         readingContent: formData.readingContent.trim() || undefined,
-      });
+      }, user.role);
 
       setSuccess(true);
       setTimeout(() => { onBack(); }, 1500);
@@ -523,16 +529,47 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
 
         <div>
           <label className="text-xs font-semibold text-gray-700 mb-2 block">Resource Type</label>
-          <div className="grid grid-cols-4 gap-2">
-            {['PDF', 'Video', 'Notes', 'PYQ', 'Assignment', 'Syllabus', 'Q.Paper', 'Practice'].map((type) => (
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            {['Test Series', 'PYQ', 'Practice', 'Q.Paper', 'PDF', 'Video', 'Notes', 'Assignment', 'Syllabus'].map((type) => (
               <button 
                 key={type} 
-                onClick={() => setFormData(p => ({ ...p, type }))} 
-                className={`py-2 px-1 rounded-lg text-[10px] font-medium transition ${formData.type === type ? 'bg-teal-500 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                type="button"
+                onClick={() => {
+                  setFormData(p => ({ ...p, type }));
+                  setIsPaid(!isResourceFree(type));
+                }} 
+                className={`py-2 px-1 rounded-lg text-[10px] font-bold transition ${formData.type === type ? 'bg-teal-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
               >
                 {type}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-gray-700 mb-1.5 flex items-center justify-between">
+            <span>Resource Tier *</span>
+            <span className="text-[10px] text-gray-500 font-medium">
+              {isPaid ? '🔒 Paid / Premium (Batch Enrolled Students)' : '🎁 Free Tier (All Students)'}
+            </span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPaid(false)}
+              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${!isPaid ? 'bg-emerald-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              <i className="fas fa-gift text-xs" />
+              <span>Free (Test Series & PYQs)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsPaid(true)}
+              className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${isPaid ? 'bg-teal-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              <i className="fas fa-lock text-xs" />
+              <span>Paid / Premium (PDF, Notes, etc.)</span>
+            </button>
           </div>
         </div>
 
@@ -577,30 +614,15 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-semibold text-gray-700 mb-2 block">Course *</label>
-            <select 
-              value={formData.courseId} 
-              onChange={(e) => setFormData(p => ({ ...p, courseId: e.target.value }))} 
-              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option value="">Select course</option>
-              {myCourses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              {myCourses.length === 0 && courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-gray-700 mb-2 block">Target Exam</label>
-            <select 
-              value={formData.examCategory} 
-              onChange={(e) => setFormData(p => ({ ...p, examCategory: e.target.value }))} 
-              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
-            >
-              <option>NEET</option><option>IMAT</option><option>UCAT</option><option>MCAT</option>
-            </select>
-          </div>
+        <div>
+          <label className="text-xs font-semibold text-gray-700 mb-2 block">Target Exam</label>
+          <select 
+            value={formData.examCategory} 
+            onChange={(e) => setFormData(p => ({ ...p, examCategory: e.target.value }))} 
+            className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            <option>NEET</option><option>IMAT</option><option>UCAT</option><option>MCAT</option>
+          </select>
         </div>
 
         <div>
@@ -667,7 +689,7 @@ export function UploadResource({ onBack }: { onBack: () => void }) {
 
         <button 
           onClick={handleSubmit} 
-          disabled={!formData.title || !formData.courseId || (!formData.fileData && !selectedFile) || uploading || uploadRateLimit.isBlocked} 
+          disabled={!formData.title || (!formData.fileData && !selectedFile) || uploading || uploadRateLimit.isBlocked} 
           className="btn-primary disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {uploading ? (
@@ -803,6 +825,9 @@ export function FacultyProfile({ onNavigate }: { onNavigate: (screen: string) =>
       </div>
       <div className="italy-accent"><div className="green" /><div className="white" /><div className="red" /></div>
       <div className="p-4 space-y-3">
+        {/* Contact Details Card */}
+        <ContactDetailsCard targetUser={user} />
+
         <div className="grid grid-cols-3 gap-3">
           <div onClick={() => onNavigate('courses')} className="card text-center cursor-pointer hover:border-teal-300 transition">
             <p className="text-lg font-bold text-teal-600">7</p>

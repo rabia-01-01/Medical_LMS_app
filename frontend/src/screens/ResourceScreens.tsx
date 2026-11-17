@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Header, AccessRestrictedScreen } from '../components/Navigation';
 import { useAuth } from '../context/AuthContext';
-import { useData, hasResourceAccess } from '../context/DataContext';
+import { useData, hasResourceAccess, isResourceFree } from '../context/DataContext';
 import { useRbac } from '../hooks/useRbac';
 import { EnrollStudentsModal } from '../components/EnrollStudentsModal';
 import { CurriculumBrowser } from '../features/curriculum';
@@ -222,6 +222,41 @@ export function ResourceViewer({ onBack, resource }: { onBack: () => void; resou
     return <AccessRestrictedScreen moduleName="Learning Resources" onBack={onBack} />;
   }
   const r = resource || { title: 'Document', type: 'PDF', subject: 'General', size: '5 MB', uploaderName: 'Faculty', date: '2024-12-15' };
+
+  if (user?.role === 'student' && !user.isPaid && !isResourceFree(r)) {
+    return (
+      <div>
+        <Header title={r.title || 'Premium Resource'} showBack onBack={onBack} />
+        <div className="p-6 text-center max-w-sm mx-auto space-y-4 pt-16 animate-fade-in">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-2xl mx-auto shadow-xs">
+            <i className="fas fa-lock" />
+          </div>
+          <div>
+            <span className="badge badge-yellow text-[10px] font-bold uppercase tracking-wider mb-2">Paid Tier Resource</span>
+            <h2 className="text-base font-bold text-gray-800 mt-1">{r.title}</h2>
+            <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+              This resource ({r.type || 'Document'}) is part of our comprehensive Paid curriculum. Free accounts have unlimited access to all <strong>Test Series & PYQs</strong>!
+            </p>
+          </div>
+          <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-left text-xs text-teal-800 space-y-1">
+            <div className="font-bold flex items-center gap-1.5">
+              <i className="fas fa-tag text-teal-600" />
+              <span>Use Coupon Codes to Register</span>
+            </div>
+            <p className="text-[11px] text-teal-700">
+              Apply a batch coupon code or a friend's referral code to get up to 60% OFF batch enrollment and unlock all PDF notes, videos and study materials!
+            </p>
+          </div>
+          <button
+            onClick={onBack}
+            className="w-full py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold hover:bg-teal-700 shadow-xs transition"
+          >
+            Back to Resources
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const mime = (r.mimeType || r.file?.mime_type || '').toLowerCase();
   const type = (r.type || r.resource_type || '').toLowerCase();
