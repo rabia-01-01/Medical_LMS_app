@@ -31,6 +31,7 @@ import { useAssessments } from '../features/assessments';
 import { AdminAIMCQGenerator } from '../components/AdminAIMCQGenerator';
 import { StudentStudyProgressModal } from '../components/StudentStudyProgressModal';
 import { ContactDetailsCard } from '../components/ContactDetailsCard';
+import { AppLogo } from '../components/AppLogo';
 
 // ==================== OPERATIONAL ADMIN DASHBOARD ====================
 export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) => void }) {
@@ -38,7 +39,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
   const [showAIMCQModal, setShowAIMCQModal] = useState(false);
   const [selectedBatchFilter, setSelectedBatchFilter] = useState<string>('All');
   const [inspectingStudent, setInspectingStudent] = useState<{ id: string; name: string; email?: string; batch?: string; avatar?: string } | null>(null);
-  const { users, departments, courses, resources, quizzes, announcements, auditLogs, getStudentProgress, cohortBatches } = useData();
+  const { users, departments, courses, resources, quizzes, announcements, auditLogs, getStudentProgress, cohortBatches, coupons } = useData();
   const enrolledStudents = useMemo(() => users.filter(u => u.role === 'student'), [users]);
   const { metrics, loading: metricsLoading, refreshMetrics, exportAuditLogs } = useAdmin();
   const { assessments } = useAssessments();
@@ -55,14 +56,17 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
     <div>
       <div className="gradient-header pb-6">
         <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="flex items-center gap-1.5 mb-0.5" data-phase="Phase 8 Admin">
-              <span className="badge bg-teal-400/20 text-teal-200 border border-teal-400/30 text-[9px] py-0 px-1.5">
-                Admin
-              </span>
-              <p className="text-teal-200 text-xs font-medium">Operational Control Center</p>
+          <div className="flex items-center gap-3">
+            <AppLogo size="md" variant="circular" glow className="p-0.5 bg-white shadow-md border-2 border-teal-300/40 shrink-0" />
+            <div>
+              <div className="flex items-center gap-1.5 mb-0.5" data-phase="Phase 8 Admin">
+                <span className="badge bg-teal-400/20 text-teal-200 border border-teal-400/30 text-[9px] py-0 px-1.5">
+                  Admin
+                </span>
+                <p className="text-teal-200 text-xs font-medium">Operational Control Center</p>
+              </div>
+              <h1 className="text-white text-lg font-bold">{user?.name || 'Administrator'}</h1>
             </div>
-            <h1 className="text-white text-lg font-bold">{user?.name || 'Administrator'}</h1>
           </div>
           <div className="flex items-center gap-2 relative z-10">
             <button
@@ -134,16 +138,20 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
 
       <div className="p-4 space-y-4">
         {/* Quick Admin Actions */}
-        <div className="grid grid-cols-4 gap-2">
-          <button onClick={() => onNavigate('add-user')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs">
+        <div className="grid grid-cols-5 gap-2">
+          <button onClick={() => onNavigate('add-user')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs cursor-pointer">
             <div className="w-8 h-8 rounded-full bg-teal-50 flex items-center justify-center mb-1 text-teal-600"><i className="fas fa-user-plus text-xs" /></div>
             <span className="text-[10px] font-medium text-gray-700">Add User</span>
           </button>
-          <button onClick={() => onNavigate('send-announcement')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs">
+          <button onClick={() => onNavigate('coupons')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs cursor-pointer" title="Manage batch discount coupons">
+            <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center mb-1 text-amber-600"><i className="fas fa-ticket-alt text-xs" /></div>
+            <span className="text-[10px] font-medium text-gray-700">Coupons</span>
+          </button>
+          <button onClick={() => onNavigate('send-announcement')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs cursor-pointer">
             <div className="w-8 h-8 rounded-full bg-orange-50 flex items-center justify-center mb-1 text-orange-600"><i className="fas fa-bullhorn text-xs" /></div>
             <span className="text-[10px] font-medium text-gray-700">Announce</span>
           </button>
-          <button onClick={() => onNavigate('send-notification')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs">
+          <button onClick={() => onNavigate('send-notification')} className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs cursor-pointer">
             <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center mb-1 text-blue-600"><i className="fas fa-paper-plane text-xs" /></div>
             <span className="text-[10px] font-medium text-gray-700">Notify</span>
           </button>
@@ -160,7 +168,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
               }));
               adminService.exportAuditLogs(formattedLogs);
             }}
-            className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs"
+            className="card flex flex-col items-center py-2.5 active:bg-gray-50 mb-0 shadow-xs cursor-pointer"
             title="Download audit trail as JSON"
           >
             <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center mb-1 text-purple-600"><i className="fas fa-file-download text-xs" /></div>
@@ -345,6 +353,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
             { icon: 'fa-users', label: 'User Management', desc: `${users.length} profiles (${activeUsersCount} allowed • ${pendingUsers.length} pending)`, screen: 'users' },
             { icon: 'fa-book-medical', label: 'Academic & Course Management', desc: `${courses.length} courses, curriculum & cohorts`, screen: 'courses' },
             { icon: 'fa-layer-group', label: 'Batches', desc: `${cohortBatches.length} active cohort ${cohortBatches.length === 1 ? 'batch' : 'batches'}`, screen: 'departments' },
+            { icon: 'fa-tags', label: 'Batch Coupons & Discounts', desc: `${coupons.length} vouchers • add, edit & remove discount codes`, screen: 'coupons' },
             { icon: 'fa-shield-alt', label: 'Resource Governance & Moderation', desc: `${resources.length} resources (${resources.filter(r => r.status === 'published').length} published)`, screen: 'resources' },
             { icon: 'fa-clipboard-check', label: 'Assessment & Quiz Engine', desc: `${totalAssessmentsCount} exams & mock drills`, screen: 'quizzes' },
             { icon: 'fa-history', label: 'Security & Audit Logs', desc: `${auditLogs.length} events logged`, screen: 'audit-logs' },
@@ -2219,6 +2228,731 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
       )}
 
 
+    </div>
+  );
+}
+
+// ==================== ADMIN COUPONS & DISCOUNT GOVERNANCE ====================
+export function AdminCoupons({
+  onBack,
+  onNavigate,
+}: {
+  onBack: () => void;
+  onNavigate?: (screen: string) => void;
+}) {
+  const {
+    coupons,
+    addCoupon,
+    updateCoupon,
+    deleteCoupon,
+    cohortBatches,
+    referralRecords,
+  } = useData();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<'all' | 'active' | 'disabled' | 'percentage' | 'fixed'>('all');
+  const [selectedBatchFilter, setSelectedBatchFilter] = useState('All');
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Add Coupon Modal
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newDiscountType, setNewDiscountType] = useState<'percentage' | 'fixed'>('percentage');
+  const [newDiscountValue, setNewDiscountValue] = useState<number | string>(20);
+  const [newApplicableBatch, setNewApplicableBatch] = useState('All');
+  const [newExpiresAt, setNewExpiresAt] = useState('');
+  const [addError, setAddError] = useState('');
+
+  // Delete Confirmation Modal
+  const [couponToDelete, setCouponToDelete] = useState<BatchCoupon | null>(null);
+
+  // Edit Coupon Modal
+  const [editingCoupon, setEditingCoupon] = useState<BatchCoupon | null>(null);
+  const [editDesc, setEditDesc] = useState('');
+  const [editDiscountType, setEditDiscountType] = useState<'percentage' | 'fixed'>('percentage');
+  const [editDiscountValue, setEditDiscountValue] = useState<number | string>(20);
+  const [editApplicableBatch, setEditApplicableBatch] = useState('All');
+  const [editExpiresAt, setEditExpiresAt] = useState('');
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleCopyCode = (code: string) => {
+    try {
+      navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      showToast(`Copied code "${code}" to clipboard!`);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch {
+      setCopiedCode(code);
+      showToast(`Code "${code}" selected.`);
+      setTimeout(() => setCopiedCode(null), 2000);
+    }
+  };
+
+  const filteredCoupons = useMemo(() => {
+    return coupons.filter((c) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        c.code.toLowerCase().includes(q) ||
+        (c.description && c.description.toLowerCase().includes(q)) ||
+        (c.applicableBatch && c.applicableBatch.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+
+      if (filterType === 'active' && !c.active) return false;
+      if (filterType === 'disabled' && c.active) return false;
+      if (filterType === 'percentage' && c.discountType !== 'percentage') return false;
+      if (filterType === 'fixed' && c.discountType !== 'fixed') return false;
+
+      if (selectedBatchFilter !== 'All') {
+        if (c.applicableBatch && c.applicableBatch !== 'All' && c.applicableBatch !== selectedBatchFilter) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [coupons, searchQuery, filterType, selectedBatchFilter]);
+
+  const activeCouponsCount = useMemo(() => coupons.filter((c) => c.active).length, [coupons]);
+
+  const handleCreateCoupon = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanCode = newCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setAddError('Please enter a coupon code.');
+      return;
+    }
+    if (coupons.some((c) => c.code.toUpperCase() === cleanCode)) {
+      setAddError(`Coupon code "${cleanCode}" already exists.`);
+      return;
+    }
+    const val = Number(newDiscountValue);
+    if (isNaN(val) || val <= 0) {
+      setAddError('Please enter a valid discount value greater than 0.');
+      return;
+    }
+    if (newDiscountType === 'percentage' && val > 100) {
+      setAddError('Percentage discount cannot exceed 100%.');
+      return;
+    }
+
+    addCoupon({
+      code: cleanCode,
+      discountType: newDiscountType,
+      discountValue: val,
+      applicableBatch: newApplicableBatch === 'All' ? undefined : newApplicableBatch,
+      description: newDesc.trim() || `${val}${newDiscountType === 'percentage' ? '%' : '$'} discount on batch registration`,
+      active: true,
+      expiresAt: newExpiresAt ? newExpiresAt : undefined,
+    });
+
+    setNewCode('');
+    setNewDesc('');
+    setNewDiscountValue(20);
+    setNewApplicableBatch('All');
+    setNewExpiresAt('');
+    setAddError('');
+    setShowAddModal(false);
+    showToast(`Coupon "${cleanCode}" created & activated successfully!`);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!couponToDelete) return;
+    const code = couponToDelete.code;
+    deleteCoupon(couponToDelete.id);
+    setCouponToDelete(null);
+    showToast(`Coupon "${code}" has been permanently removed.`);
+  };
+
+  const handleOpenEdit = (c: BatchCoupon) => {
+    setEditingCoupon(c);
+    setEditDesc(c.description || '');
+    setEditDiscountType(c.discountType || (c.discountPercent ? 'percentage' : 'fixed'));
+    setEditDiscountValue(c.discountValue ?? c.discountPercent ?? c.discountAmount ?? 20);
+    setEditApplicableBatch(c.applicableBatch || c.batchName || 'All');
+    setEditExpiresAt(c.expiresAt || c.validUntil || '');
+  };
+
+  const handleSaveEdit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!editingCoupon) return;
+    const val = Number(editDiscountValue);
+    if (isNaN(val) || val <= 0) return;
+
+    updateCoupon(editingCoupon.id, {
+      description: editDesc.trim() || editingCoupon.description,
+      discountType: editDiscountType,
+      discountValue: val,
+      applicableBatch: editApplicableBatch === 'All' ? undefined : editApplicableBatch,
+      expiresAt: editExpiresAt ? editExpiresAt : undefined,
+    });
+
+    setEditingCoupon(null);
+    showToast(`Coupon "${editingCoupon.code}" updated successfully!`);
+  };
+
+  return (
+    <div className="pb-16 animate-fade-in">
+      <Header
+        title="Coupons & Discounts"
+        subtitle="Admin controls to add, manage and remove batch coupons"
+        showBack
+        onBack={onBack}
+        showLogo
+        logoSize="sm"
+        rightAction={
+          <button
+            onClick={() => {
+              setAddError('');
+              setShowAddModal(true);
+            }}
+            className="px-3 py-1.5 bg-white text-teal-800 hover:bg-teal-50 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+          >
+            <i className="fas fa-plus text-[10px]" />
+            <span>Add Coupon</span>
+          </button>
+        }
+      />
+
+      {toastMessage && (
+        <div className="fixed top-4 right-4 z-50 bg-gray-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 animate-slide-up border border-teal-500/30">
+          <i className="fas fa-check-circle text-teal-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      <div className="p-4 space-y-4">
+        {/* Metric Overview Cards */}
+        <div className="grid grid-cols-4 gap-2">
+          <div className="card p-2.5 text-center mb-0 bg-white border border-gray-100 shadow-2xs">
+            <p className="text-[10px] text-gray-500 font-medium">Total</p>
+            <p className="text-base font-extrabold text-teal-800">{coupons.length}</p>
+            <p className="text-[9px] text-gray-400">Vouchers</p>
+          </div>
+          <div className="card p-2.5 text-center mb-0 bg-emerald-50/50 border border-emerald-100 shadow-2xs">
+            <p className="text-[10px] text-emerald-700 font-medium">Active</p>
+            <p className="text-base font-extrabold text-emerald-700">{activeCouponsCount}</p>
+            <p className="text-[9px] text-emerald-600">Available</p>
+          </div>
+          <div className="card p-2.5 text-center mb-0 bg-amber-50/50 border border-amber-100 shadow-2xs">
+            <p className="text-[10px] text-amber-700 font-medium">Batches</p>
+            <p className="text-base font-extrabold text-amber-800">{cohortBatches.length}</p>
+            <p className="text-[9px] text-amber-600">Cohorts</p>
+          </div>
+          <div className="card p-2.5 text-center mb-0 bg-indigo-50/50 border border-indigo-100 shadow-2xs">
+            <p className="text-[10px] text-indigo-700 font-medium">Referrals</p>
+            <p className="text-base font-extrabold text-indigo-800">{referralRecords.length}</p>
+            <p className="text-[9px] text-indigo-600">Rewards</p>
+          </div>
+        </div>
+
+        {/* Search & Filter Bar */}
+        <div className="space-y-2">
+          <div className="relative">
+            <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search coupon code, description, or batch..."
+              className="w-full pl-8 pr-8 py-2 bg-white border border-gray-200 rounded-xl text-xs font-medium placeholder-gray-400 focus:outline-none focus:border-teal-500 shadow-2xs"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+              >
+                <i className="fas fa-times" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {[
+              { id: 'all', label: `All (${coupons.length})` },
+              { id: 'active', label: `Active (${activeCouponsCount})` },
+              { id: 'disabled', label: `Disabled (${coupons.length - activeCouponsCount})` },
+              { id: 'percentage', label: 'Percent %' },
+              { id: 'fixed', label: 'Fixed $' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setFilterType(f.id as any)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition cursor-pointer ${
+                  filterType === f.id
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+
+            {cohortBatches.length > 0 && (
+              <select
+                value={selectedBatchFilter}
+                onChange={(e) => setSelectedBatchFilter(e.target.value)}
+                className="ml-auto px-2 py-1 bg-white border border-gray-200 rounded-lg text-[10px] font-semibold text-gray-700 focus:outline-none"
+              >
+                <option value="All">All Batches</option>
+                {cohortBatches.map((b) => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+        </div>
+
+        {/* Coupons List */}
+        <div className="space-y-2.5">
+          {filteredCoupons.length === 0 ? (
+            <div className="card p-6 text-center bg-white border border-dashed border-gray-300">
+              <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-2 text-lg">
+                <i className="fas fa-ticket-alt" />
+              </div>
+              <h4 className="text-xs font-bold text-gray-800">No Coupons Found</h4>
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                {searchQuery || filterType !== 'all' || selectedBatchFilter !== 'All'
+                  ? 'No coupons match the current search or filters.'
+                  : 'No batch discount coupons have been created yet.'}
+              </p>
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilterType('all');
+                  setSelectedBatchFilter('All');
+                  setShowAddModal(true);
+                }}
+                className="mt-3 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <i className="fas fa-plus text-[10px]" />
+                <span>Create First Coupon</span>
+              </button>
+            </div>
+          ) : (
+            filteredCoupons.map((coupon) => (
+              <div
+                key={coupon.id}
+                className="card p-3.5 bg-white border border-gray-200 rounded-2xl shadow-2xs space-y-2.5 hover:border-teal-300 transition"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-extrabold text-xs text-teal-800 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200 tracking-wider">
+                      {coupon.code}
+                    </span>
+                    <button
+                      onClick={() => handleCopyCode(coupon.code)}
+                      className="w-6 h-6 rounded-md bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center text-[10px] transition cursor-pointer"
+                      title="Copy code"
+                    >
+                      <i className={`fas ${copiedCode === coupon.code ? 'fa-check text-emerald-600' : 'fa-copy'}`} />
+                    </button>
+                    <span
+                      className={`badge text-[9px] font-bold ${
+                        coupon.active ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                      }`}
+                    >
+                      {coupon.active ? 'Active' : 'Disabled'}
+                    </span>
+                  </div>
+
+                  {/* Actions: Enable/Disable, Edit, Remove */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => updateCoupon(coupon.id, { active: !coupon.active })}
+                      className={`text-[10px] font-bold px-2 py-1 rounded-lg transition cursor-pointer ${
+                        coupon.active
+                          ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {coupon.active ? 'Disable' : 'Enable'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(coupon)}
+                      className="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center text-xs transition cursor-pointer"
+                      title="Edit coupon"
+                    >
+                      <i className="fas fa-edit text-[11px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCouponToDelete(coupon)}
+                      className="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs transition cursor-pointer"
+                      title="Remove coupon"
+                    >
+                      <i className="fas fa-trash text-[11px]" />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-xs text-gray-700 font-medium leading-relaxed">{coupon.description}</p>
+
+                <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-gray-400 font-semibold uppercase">Discount:</span>
+                    <span className="font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
+                      {(coupon.discountType === 'fixed' || (!coupon.discountType && coupon.discountAmount))
+                        ? `$${coupon.discountValue ?? coupon.discountAmount ?? 10} OFF`
+                        : `${coupon.discountValue ?? coupon.discountPercent ?? 10}% OFF`}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-gray-400 font-semibold uppercase">Batch:</span>
+                    <span className="font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded">
+                      {coupon.applicableBatch || 'All Batches'}
+                    </span>
+                  </div>
+                </div>
+
+                {(coupon.expiresAt || coupon.validUntil) && (
+                  <div className="text-[10px] text-amber-700 flex items-center gap-1">
+                    <i className="fas fa-calendar-alt text-[9px]" />
+                    <span>Expires: {coupon.expiresAt || coupon.validUntil}</span>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Referral Program History & Rewards */}
+        <div className="card space-y-2.5 bg-white border border-gray-200 rounded-2xl p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs">
+                <i className="fas fa-gift" />
+              </span>
+              <div>
+                <h3 className="text-xs font-extrabold text-gray-800">Student Referral Logs</h3>
+                <p className="text-[10px] text-gray-500">Dual discounts applied upon referee enrollment</p>
+              </div>
+            </div>
+            <span className="badge bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+              {referralRecords.length} Referrals
+            </span>
+          </div>
+
+          {referralRecords.length === 0 ? (
+            <p className="text-xs text-gray-400 italic py-2 text-center">No student referrals recorded yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-gray-100 text-[10px] text-gray-400 uppercase">
+                    <th className="py-1.5 px-2">Date</th>
+                    <th className="py-1.5 px-2">Referrer</th>
+                    <th className="py-1.5 px-2">Enrolled Student</th>
+                    <th className="py-1.5 px-2">Batch</th>
+                    <th className="py-1.5 px-2">Reward</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {referralRecords.map((r) => (
+                    <tr key={r.id} className="text-gray-700">
+                      <td className="py-1.5 px-2 text-[10px] text-gray-400">{r.createdAt.split('T')[0]}</td>
+                      <td className="py-1.5 px-2 font-semibold text-indigo-700">{r.referrerName}</td>
+                      <td className="py-1.5 px-2 font-medium">{r.referredStudentName}</td>
+                      <td className="py-1.5 px-2">{r.batchName}</td>
+                      <td className="py-1.5 px-2 font-bold text-emerald-600">+${r.discountApplied}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add Coupon Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3.5 shadow-2xl border border-gray-100">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center text-xs font-bold">
+                  <i className="fas fa-ticket-alt" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-gray-900">Add Batch Coupon</h3>
+                  <p className="text-[10px] text-gray-500">Create a promotional code for batch discounts</p>
+                </div>
+              </div>
+              <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 text-xs p-1 cursor-pointer">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+
+            {addError && (
+              <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs font-semibold flex items-center gap-2">
+                <i className="fas fa-exclamation-circle text-xs shrink-0" />
+                <span>{addError}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Coupon Code *</label>
+              <input
+                value={newCode}
+                onChange={(e) => {
+                  setNewCode(e.target.value.toUpperCase().replace(/\s+/g, ''));
+                  setAddError('');
+                }}
+                placeholder="e.g. FLASH30, DIWALI50, MEDICA2026"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono uppercase font-bold focus:outline-none focus:border-teal-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Discount Type & Value *</label>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                <button
+                  type="button"
+                  onClick={() => setNewDiscountType('percentage')}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    newDiscountType === 'percentage'
+                      ? 'bg-teal-700 text-white shadow-2xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <i className="fas fa-percent text-[10px]" />
+                  <span>Percentage (%)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewDiscountType('fixed')}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    newDiscountType === 'fixed'
+                      ? 'bg-teal-700 text-white shadow-2xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <i className="fas fa-dollar-sign text-[10px]" />
+                  <span>Fixed ($)</span>
+                </button>
+              </div>
+              <input
+                type="number"
+                min="1"
+                max={newDiscountType === 'percentage' ? 100 : undefined}
+                value={newDiscountValue}
+                onChange={(e) => setNewDiscountValue(e.target.value)}
+                placeholder={newDiscountType === 'percentage' ? 'e.g. 20 for 20%' : 'e.g. 50 for $50'}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold focus:outline-none focus:border-teal-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Applicable Batch</label>
+              <select
+                value={newApplicableBatch}
+                onChange={(e) => setNewApplicableBatch(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:border-teal-500"
+              >
+                <option value="All">All Batches (Global)</option>
+                {cohortBatches.map((b) => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Description</label>
+              <input
+                value={newDesc}
+                onChange={(e) => setNewDesc(e.target.value)}
+                placeholder="e.g. Early Bird registration discount"
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-teal-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Expiry Date (Optional)</label>
+              <input
+                type="date"
+                value={newExpiresAt}
+                onChange={(e) => setNewExpiresAt(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700 focus:outline-none focus:border-teal-500"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCreateCoupon()}
+                className="flex-1 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-xs transition shadow-xs cursor-pointer"
+              >
+                Create Coupon
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Coupon Modal */}
+      {editingCoupon && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3.5 shadow-2xl border border-gray-100">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-900">
+                Edit Coupon: <span className="font-mono text-teal-700">{editingCoupon.code}</span>
+              </h3>
+              <button onClick={() => setEditingCoupon(null)} className="text-gray-400 hover:text-gray-600 text-xs p-1 cursor-pointer">
+                <i className="fas fa-times" />
+              </button>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Discount Type & Value</label>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                <button
+                  type="button"
+                  onClick={() => setEditDiscountType('percentage')}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    editDiscountType === 'percentage'
+                      ? 'bg-teal-700 text-white shadow-2xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <i className="fas fa-percent text-[10px]" />
+                  <span>Percentage (%)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditDiscountType('fixed')}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                    editDiscountType === 'fixed'
+                      ? 'bg-teal-700 text-white shadow-2xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <i className="fas fa-dollar-sign text-[10px]" />
+                  <span>Fixed ($)</span>
+                </button>
+              </div>
+              <input
+                type="number"
+                min="1"
+                max={editDiscountType === 'percentage' ? 100 : undefined}
+                value={editDiscountValue}
+                onChange={(e) => setEditDiscountValue(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Applicable Batch</label>
+              <select
+                value={editApplicableBatch}
+                onChange={(e) => setEditApplicableBatch(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium"
+              >
+                <option value="All">All Batches (Global)</option>
+                {cohortBatches.map((b) => (
+                  <option key={b.id} value={b.name}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Description</label>
+              <input
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-gray-700 block mb-1">Expiry Date (Optional)</label>
+              <input
+                type="date"
+                value={editExpiresAt}
+                onChange={(e) => setEditExpiresAt(e.target.value)}
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-700"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingCoupon(null)}
+                className="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveEdit()}
+                className="flex-1 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-xs transition shadow-xs cursor-pointer"
+              >
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Remove Coupon Confirmation Modal */}
+      {couponToDelete && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-5 w-full max-w-sm animate-slide-up space-y-3.5 shadow-2xl border border-red-100">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
+                <i className="fas fa-trash" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-900">Remove Coupon?</h3>
+                <p className="text-[11px] text-gray-500">
+                  Delete promotional coupon <span className="font-mono font-bold text-red-600">{couponToDelete.code}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-red-50/70 border border-red-200 rounded-xl text-xs text-red-800 space-y-1">
+              <p className="font-semibold">This action cannot be undone.</p>
+              <p className="text-[11px] text-red-700">
+                Students will immediately lose the ability to apply this coupon code during batch registration and payment checkout.
+              </p>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCouponToDelete(null)}
+                className="flex-1 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <i className="fas fa-trash text-[10px]" />
+                <span>Remove Coupon</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

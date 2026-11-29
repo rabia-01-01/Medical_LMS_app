@@ -35,7 +35,7 @@ CREATE TABLE departments (
 CREATE TABLE exams (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
-    code TEXT NOT NULL UNIQUE, -- e.g. NEET_UG, IMAT, UCAT
+    code TEXT NOT NULL UNIQUE, -- e.g. NEET_UG, IMAT
     description TEXT,
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),

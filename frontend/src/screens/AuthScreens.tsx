@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useData, User, EMPTY_USER_PERMISSIONS, FULL_USER_PERMISSIONS, normalizePermissions } from '../context/DataContext';
 import { resetPassword, resetRateLimit, signInUser, signOutUser } from '../features/auth';
 import { RateLimitAlert } from '../components/Navigation';
+import { AppLogo } from '../components/AppLogo';
 import { useRateLimitGuard } from '../hooks/useRateLimitGuard';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -27,15 +28,13 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
 
   return (
     <div className="splash-screen">
-      <div className="animate-slide-up">
-        <div className="w-24 h-24 rounded-full bg-white/10 flex items-center justify-center mb-6 mx-auto backdrop-blur-sm border border-white/20 shadow-xl shadow-teal-900/30">
-          <div className="text-center">
-            <i className="fas fa-staff-snake text-3xl text-teal-400" />
-            <div className="flex gap-0.5 mt-1 justify-center">
-              <div className="w-5 h-1 rounded bg-green-500" />
-              <div className="w-5 h-1 rounded bg-white" />
-              <div className="w-5 h-1 rounded bg-red-500" />
-            </div>
+      <div className="animate-slide-up text-center">
+        <div className="mb-6 flex flex-col items-center justify-center">
+          <AppLogo size="2xl" variant="circular" glow className="p-1.5 bg-white mx-auto mb-3" />
+          <div className="flex gap-1 justify-center">
+            <div className="w-5 h-1 rounded bg-green-500" />
+            <div className="w-5 h-1 rounded bg-white" />
+            <div className="w-5 h-1 rounded bg-red-500" />
           </div>
         </div>
 
@@ -635,12 +634,10 @@ export function LoginScreen() {
       <div className="flex-1 flex flex-col px-6 py-8">
         <div className="w-full max-w-md mx-auto my-auto">
           <div className="text-center mb-8">
-          <div className="w-20 h-20 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-4 backdrop-blur-sm border border-white/20 shadow-lg shadow-teal-900/30">
-            <i className="fas fa-staff-snake text-2xl text-teal-400" />
+            <AppLogo size="xl" variant="circular" glow className="p-1 bg-white mx-auto mb-4" />
+            <h1 className="text-white text-xl font-bold tracking-tight">Sultanat e Italia Medica</h1>
+            <p className="text-gray-400 text-xs mt-1">Medical Competitive Exam LMS • Portal Access</p>
           </div>
-          <h1 className="text-white text-xl font-bold tracking-tight">Sultanat e Italia Medica</h1>
-          <p className="text-gray-400 text-xs mt-1">Medical Competitive Exam LMS • Portal Access</p>
-        </div>
 
         <div className="space-y-4">
           <div className="relative">
@@ -1399,7 +1396,7 @@ function RegisterScreen({
     icon: string;
     badge?: string;
   }[] = [
-      { id: 'student', label: 'Medical Aspirant (Student)', desc: 'NEET, IMAT, UCAT exam prep, DPPs, mocks & lecture notes', icon: 'fa-graduation-cap' },
+      { id: 'student', label: 'Medical Aspirant (Student)', desc: 'NEET & IMAT exam prep, DPPs, mocks & lecture notes', icon: 'fa-graduation-cap' },
       { id: 'faculty', label: 'Faculty & Medical Doctor', desc: 'Create curriculum, author medical questions & upload resources', icon: 'fa-user-md' },
       ...(showAdminOption
         ? [{ id: 'admin' as RegisterableRole, label: 'Academy Administrator', desc: 'First-time setup: approve users & manage batches, courses & resources', icon: 'fa-user-shield', badge: 'First-Time Setup' }]
@@ -1550,8 +1547,6 @@ function RegisterScreen({
                       <option value="">Select Target Exam</option>
                       <option value="NEET">NEET-UG (National Eligibility cum Entrance Test)</option>
                       <option value="IMAT">IMAT (International Medical Admissions Test - Italy)</option>
-                      <option value="UCAT">UCAT (University Clinical Aptitude Test)</option>
-                      <option value="MCAT">MCAT (Medical College Admission Test)</option>
                     </select>
                   </div>
                 )}

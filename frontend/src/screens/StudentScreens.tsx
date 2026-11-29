@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { useData, hasResourceAccess, deduplicateCompletedChapters, isResourceFree, canUserAccessResource, BatchCoupon, ReferralRecord } from '../context/DataContext';
+import { useData, hasResourceAccess, deduplicateCompletedChapters, isResourceFree, canUserAccessResource, BatchCoupon, ReferralRecord, DEFAULT_RESOURCES } from '../context/DataContext';
 import { Header, BottomNav, SearchBar, EmptyState, StatusBadge, AccessRestrictedScreen, RateLimitAlert } from '../components/Navigation';
 import { useRbac } from '../hooks/useRbac';
 import { useRateLimitGuard } from '../hooks/useRateLimitGuard';
@@ -13,6 +13,7 @@ import { useAssessments } from '../features/assessments';
 import { StudentConsultancyRoadmapModal, DocumentAttachmentPreviewModal } from './ConsultantScreens';
 import { ContactDetailsCard } from '../components/ContactDetailsCard';
 import { PaymentGatewayModal } from '../components/PaymentGatewayModal';
+import { AppLogo } from '../components/AppLogo';
 
 // ==================== HOME SCREEN ====================
 export function StudentHome({ onNavigate }: { onNavigate: (screen: string, data?: any) => void }) {
@@ -55,15 +56,18 @@ export function StudentHome({ onNavigate }: { onNavigate: (screen: string, data?
     <div>
       <div className="gradient-header pb-6">
         <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-gray-300 text-xs">Welcome back,</p>
-            <h1 className="text-white text-lg font-bold">{user?.name || 'Student'}</h1>
-            {user?.batch && (
-              <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-400/20 text-teal-200 border border-teal-300/30">
-                <i className="fas fa-layer-group text-[9px]" />
-                {user.batch}
-              </span>
-            )}
+          <div className="flex items-center gap-3">
+            <AppLogo size="md" variant="circular" className="p-0.5 bg-white shadow-md border-2 border-teal-300/40 shrink-0" />
+            <div>
+              <p className="text-gray-300 text-xs">Welcome back,</p>
+              <h1 className="text-white text-lg font-bold">{user?.name || 'Student'}</h1>
+              {user?.batch && (
+                <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-400/20 text-teal-200 border border-teal-300/30">
+                  <i className="fas fa-layer-group text-[9px]" />
+                  {user.batch}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-3 relative z-10">
             <button onClick={() => onNavigate('notifications')} className="relative w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -140,8 +144,6 @@ export function StudentHome({ onNavigate }: { onNavigate: (screen: string, data?
               {[
                 { name: 'NEET', color: 'bg-teal-500', icon: 'fa-book-medical' },
                 { name: 'IMAT', color: 'bg-blue-500', icon: 'fa-globe-europe' },
-                { name: 'UCAT', color: 'bg-purple-500', icon: 'fa-stethoscope' },
-                { name: 'MCAT', color: 'bg-indigo-500', icon: 'fa-user-md' },
               ].map((exam) => (
                 <button key={exam.name} onClick={() => onNavigate('courses')} className="flex-shrink-0 w-20">
                   <div className={`${exam.color} w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-1`}>
@@ -792,7 +794,7 @@ export function BatchCouponsAndReferralModal({
   const { cohortBatches, coupons, applyBatchRegistration } = useData();
 
   const [selectedBatchName, setSelectedBatchName] = useState<string>(() => {
-    return initialBatchName || cohortBatches[0]?.name || 'NEET 2026 Achievers Cohort';
+    return initialBatchName || cohortBatches[0]?.name || 'Batch 1 (Dec)';
   });
   const [couponCode, setCouponCode] = useState<string>('');
   const [referralCode, setReferralCode] = useState<string>('');
@@ -1129,7 +1131,7 @@ export function BatchCouponsAndReferralModal({
       <PaymentGatewayModal
         isOpen={showPaymentGateway}
         onClose={() => setShowPaymentGateway(false)}
-        batch={selectedBatch || { name: selectedBatchName, fee: baseFee }}
+        batch={selectedBatch || { name: selectedBatchName || 'Batch 1 (Dec)', fee: baseFee || 299 }}
         originalFee={baseFee}
         couponDiscount={couponDiscount}
         referralDiscount={referralDiscount}
@@ -1159,15 +1161,22 @@ export function StudentResources({ onNavigate }: { onNavigate: (screen: string, 
 
   // Merge cloud resources with local DataContext resources
   const allResources = useMemo(() => {
-    return deduplicateAndMergeResources(cloudResources, localResources);
+    const merged = deduplicateAndMergeResources(cloudResources, localResources);
+    if (merged && merged.length > 0) return merged;
+    return DEFAULT_RESOURCES;
   }, [cloudResources, localResources]);
 
-  if (!hasResourceAccess(user, 'resources')) {
+  if (!hasResourceAccess(user, 'resources') && !hasResourceAccess(user, 'resourcesFree')) {
     return <AccessRestrictedScreen moduleName="Learning Resources" onBack={() => onNavigate('home')} />;
   }
 
   // Show resources uploaded by Admin and Faculty to students
   const studentBatch = user?.batch || '';
+  const hasPaidPermission = hasResourceAccess(user, 'resourcesPaid');
+  const hasBatchEnrollment = Boolean(user?.isPaid) || Boolean(studentBatch && studentBatch !== 'None');
+  const canAccessPaidTier = user?.role !== 'student' || (hasPaidPermission && hasBatchEnrollment);
+  const effectiveTierTab = canAccessPaidTier ? resourceTierTab : 'free';
+
   let filtered = allResources.filter((r: any) => {
     // Exclude topic documents: students must see only general Resource documents in the Resources tab
     const isTopicDocument = Boolean(
@@ -1176,13 +1185,20 @@ export function StudentResources({ onNavigate }: { onNavigate: (screen: string, 
     );
     if (isTopicDocument) return false;
 
-    return (r.status === 'published' || r.status === 'PUBLISHED' || !r.status) && (!r.batch || r.batch === 'All' || (Boolean(studentBatch) && (studentBatch === 'All' || r.batch === studentBatch)));
+    const isFree = isResourceFree(r);
+    // Remove/hide Paid Tier resources if Admin only allowed Free Tier or student hasn't taken a batch
+    if (!isFree && !canAccessPaidTier) return false;
+
+    // Requirement 1: Free resources (Test series & PYQs) are visible to ALL students regardless of cohort batch
+    const batchMatches = isFree || !r.batch || r.batch === 'All' || (Boolean(studentBatch) && (studentBatch === 'All' || r.batch === studentBatch));
+
+    return (r.status === 'published' || r.status === 'PUBLISHED' || !r.status) && batchMatches;
   });
 
-  // Requirement 1: Split resources into two parts: Free resources (Test series & PYQs) vs Paid resources (PDF, Notes, Video, Assignment)
-  if (resourceTierTab === 'free') {
+  // Requirement 1 & 2: Split resources into two parts: Free resources (Test series & PYQs) vs Paid resources (PDF, Notes, Video, Assignment)
+  if (effectiveTierTab === 'free') {
     filtered = filtered.filter((r: any) => isResourceFree(r));
-  } else if (resourceTierTab === 'paid') {
+  } else if (effectiveTierTab === 'paid') {
     filtered = filtered.filter((r: any) => !isResourceFree(r));
   }
 
@@ -1219,9 +1235,8 @@ export function StudentResources({ onNavigate }: { onNavigate: (screen: string, 
 
   const handleResourceClick = (resource: any) => {
     const isFree = isResourceFree(resource);
-    const hasPaidAccess = Boolean(user?.isPaid) || user?.role === 'admin' || user?.role === 'faculty' || user?.role === 'consultant';
 
-    if (isFree || hasPaidAccess) {
+    if (isFree || canAccessPaidTier) {
       onNavigate('resource-view', resource);
     } else {
       setShowCouponModal(true);
@@ -1263,65 +1278,83 @@ export function StudentResources({ onNavigate }: { onNavigate: (screen: string, 
         }
       />
 
-      {/* Free vs Paid Two-Part Resource Tab Control (Requirement 1) */}
+      {/* Free vs Paid Two-Part Resource Tab Control */}
       <div className="p-3 bg-gray-50 border-b border-gray-200 space-y-2">
-        <div className="grid grid-cols-3 gap-1.5">
-          <button
-            type="button"
-            onClick={() => setResourceTierTab('free')}
-            className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-              resourceTierTab === 'free'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50'
-            }`}
-          >
-            <i className="fas fa-gift text-xs" />
-            <span className="truncate">Free (Test Series & PYQ)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setResourceTierTab('paid')}
-            className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-              resourceTierTab === 'paid'
-                ? 'bg-teal-700 text-white shadow-xs'
-                : 'bg-white text-teal-800 border border-teal-200 hover:bg-teal-50'
-            }`}
-          >
-            <i className="fas fa-lock text-xs" />
-            <span className="truncate">Paid (PDF, Video, DPP)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setResourceTierTab('all')}
-            className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ${
-              resourceTierTab === 'all'
-                ? 'bg-slate-800 text-white shadow-xs'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <i className="fas fa-layer-group text-xs" />
-            <span>All</span>
-          </button>
-        </div>
+        {canAccessPaidTier ? (
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setResourceTierTab('free')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                effectiveTierTab === 'free'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-white text-emerald-800 border border-emerald-200 hover:bg-emerald-50'
+              }`}
+            >
+              <i className="fas fa-gift text-xs" />
+              <span className="truncate">Free (Test Series & PYQ)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setResourceTierTab('paid')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                effectiveTierTab === 'paid'
+                  ? 'bg-teal-700 text-white shadow-xs'
+                  : 'bg-white text-teal-800 border border-teal-200 hover:bg-teal-50'
+              }`}
+            >
+              <i className="fas fa-lock text-xs" />
+              <span className="truncate">Paid (PDF, Video, DPP)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setResourceTierTab('all')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 ${
+                effectiveTierTab === 'all'
+                  ? 'bg-slate-800 text-white shadow-xs'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              <i className="fas fa-layer-group text-xs" />
+              <span>All</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setResourceTierTab('free')}
+              className="py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-xs"
+            >
+              <i className="fas fa-gift text-xs" />
+              <span>Free Tier Resources (Test Series & PYQs)</span>
+            </button>
+          </div>
+        )}
 
-        {/* Free Plan Status Banner for Non-Paid Students */}
-        {user?.role === 'student' && !user?.isPaid && (
+        {/* Free Plan Status Banner for Non-Paid / Non-Enrolled Students */}
+        {user?.role === 'student' && !canAccessPaidTier && (
           <div className="p-2.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2 animate-fade-in shadow-2xs">
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-700 flex items-center justify-center text-xs shrink-0">
                 <i className="fas fa-info-circle" />
               </span>
               <p className="text-[11px] text-amber-900 leading-tight">
-                <strong>Free Plan Active:</strong> Free access to all <strong>Test Series & PYQs</strong>! Register for a batch to unlock all PDF notes, videos & DPPs.
+                <strong>Free Plan Active:</strong> Free access to all <strong>Test Series & PYQs</strong>!{' '}
+                {!hasPaidPermission
+                  ? 'Paid Tier materials are currently restricted by Admin.'
+                  : 'Register for a batch to unlock Paid Tier resources (PDF notes, videos & DPPs).'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCouponModal(true)}
-              className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold whitespace-nowrap shadow-xs transition shrink-0"
-            >
-              Get Discount
-            </button>
+            {hasPaidPermission && (
+              <button
+                type="button"
+                onClick={() => setShowCouponModal(true)}
+                className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[10px] font-bold whitespace-nowrap shadow-xs transition shrink-0"
+              >
+                Get Discount
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -1867,6 +1900,21 @@ export function AnnouncementsScreen({ onBack }: { onBack: () => void }) {
 
 // ==================== ABOUT ====================
 export function AboutScreen({ onBack }: { onBack: () => void }) {
+  const { users } = useData();
+  const adminUser = (users || []).find(u => u.role === 'admin') || {
+    id: 'u-admin-1',
+    name: 'Alice Kernel',
+    email: 'admin@medical.lms',
+    phone: '+1 555-0100',
+    whatsapp: '+1 555-0100',
+    city: 'Rome',
+    country: 'Italy',
+    address: 'Piazza del Colosseo 1, Rome',
+    department: 'Academic Directorate',
+    role: 'admin',
+    avatar: '👩‍💼',
+  };
+
   return (
     <div>
       <Header title="About Us" showBack onBack={onBack} gradient={false} />
@@ -1874,9 +1922,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
       {/* Hero Section */}
       <div className="gradient-header pb-6 text-center">
         <div className="relative z-10">
-          <div className="w-20 h-20 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-3 backdrop-blur-sm border-2 border-white/30">
-            <i className="fas fa-staff-snake text-3xl text-white" />
-          </div>
+          <AppLogo size="xl" variant="circular" className="p-1 bg-white mx-auto mb-3 shadow-lg border-2 border-white/40" />
           <h1 className="text-white text-xl font-bold">Sultanat e Italia Medica</h1>
           <p className="text-teal-200 text-xs mt-1 italic">"Your Gateway to Medical Education in India and Italy"</p>
           <div className="flex justify-center gap-1 mt-3">
@@ -1927,8 +1973,6 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
             {[
               { name: 'NEET', country: 'India', icon: '🇮🇳', color: 'bg-orange-50 border-orange-200' },
               { name: 'IMAT', country: 'Italy', icon: '🇮🇹', color: 'bg-green-50 border-green-200' },
-              { name: 'UCAT', country: 'United Kingdom', icon: '🇬🇧', color: 'bg-blue-50 border-blue-200' },
-              { name: 'MCAT', country: 'USA / Canada', icon: '🌎', color: 'bg-purple-50 border-purple-200' },
             ].map((exam) => (
               <div key={exam.name} className={`flex items-center gap-3 p-3 rounded-lg border ${exam.color}`}>
                 <span className="text-xl">{exam.icon}</span>
@@ -2005,17 +2049,125 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        {/* Contact */}
-        <div className="card bg-gray-50 text-center">
-          <h3 className="text-sm font-bold text-gray-800 mb-2">Get in Touch</h3>
-          <div className="space-y-2">
-            <div className="flex items-center justify-center gap-2">
-              <i className="fas fa-envelope text-teal-500 text-xs" />
-              <span className="text-xs text-gray-600">support@sultanatitalia.edu</span>
+        {/* Contact Section: Complete Administrator & Directorate Contact Details */}
+        <div className="card bg-gradient-to-br from-white to-teal-50/50 border border-teal-200/80 shadow-2xs space-y-3.5">
+          <div className="flex items-center justify-between pb-2.5 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs shadow-2xs">
+                <i className="fas fa-user-shield" />
+              </span>
+              <div>
+                <h3 className="text-sm font-extrabold text-gray-900">Get in Touch</h3>
+                <p className="text-[10px] text-gray-500">Official Administrator contact details & student support</p>
+              </div>
             </div>
-            <div className="flex items-center justify-center gap-2">
-              <i className="fas fa-globe text-teal-500 text-xs" />
-              <span className="text-xs text-gray-600">www.sultanatitalia.edu</span>
+            <span className="badge badge-teal text-[9px] font-bold uppercase">Official Admin</span>
+          </div>
+
+          {/* Admin Profile Highlight */}
+          <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100 shadow-2xs">
+            <div className="w-12 h-12 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center text-2xl shrink-0 border border-teal-200">
+              {adminUser.avatar || '👩‍💼'}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h4 className="text-sm font-bold text-gray-900">{adminUser.name}</h4>
+                <span className="text-[9px] bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded-full font-bold">Administrator</span>
+              </div>
+              <p className="text-xs text-teal-700 font-medium">{adminUser.department || 'Academic Directorate'}</p>
+              <p className="text-[10px] text-gray-400">Head of Academic Administration & Directorate</p>
+            </div>
+          </div>
+
+          {/* Detailed Contact List */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {/* Official Admin Email */}
+            <a
+              href={`mailto:${adminUser.email}`}
+              className="p-2.5 bg-white hover:bg-teal-50/60 rounded-xl border border-gray-100 hover:border-teal-300 transition flex items-center gap-2.5 group"
+            >
+              <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition">
+                <i className="fas fa-envelope" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-gray-400 uppercase">Admin Email</p>
+                <p className="text-xs font-semibold text-gray-800 truncate group-hover:text-teal-700">{adminUser.email}</p>
+              </div>
+            </a>
+
+            {/* Direct Phone */}
+            <a
+              href={`tel:${adminUser.phone || '+15550100'}`}
+              className="p-2.5 bg-white hover:bg-teal-50/60 rounded-xl border border-gray-100 hover:border-teal-300 transition flex items-center gap-2.5 group"
+            >
+              <span className="w-7 h-7 rounded-lg bg-green-50 text-green-600 flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition">
+                <i className="fas fa-phone-alt" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-gray-400 uppercase">Admin Phone</p>
+                <p className="text-xs font-semibold text-gray-800 truncate group-hover:text-teal-700">{adminUser.phone || '+1 555-0100'}</p>
+              </div>
+            </a>
+
+            {/* WhatsApp Direct */}
+            <a
+              href={`https://wa.me/${((adminUser as any).whatsapp || adminUser.phone || '+15550100').replace(/[^0-9]/g, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2.5 bg-white hover:bg-teal-50/60 rounded-xl border border-gray-100 hover:border-teal-300 transition flex items-center gap-2.5 group"
+            >
+              <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition">
+                <i className="fab fa-whatsapp" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-gray-400 uppercase">WhatsApp</p>
+                <p className="text-xs font-semibold text-gray-800 truncate group-hover:text-teal-700">{(adminUser as any).whatsapp || adminUser.phone || '+1 555-0100'}</p>
+              </div>
+            </a>
+
+            {/* General Support Email */}
+            <a
+              href="mailto:support@sultanatitalia.edu"
+              className="p-2.5 bg-white hover:bg-teal-50/60 rounded-xl border border-gray-100 hover:border-teal-300 transition flex items-center gap-2.5 group"
+            >
+              <span className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition">
+                <i className="fas fa-headset" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold text-gray-400 uppercase">Academy Support</p>
+                <p className="text-xs font-semibold text-gray-800 truncate group-hover:text-teal-700">support@sultanatitalia.edu</p>
+              </div>
+            </a>
+          </div>
+
+          {/* Physical Office Address & Official Website */}
+          <div className="p-3 bg-white rounded-xl border border-gray-100 space-y-2 text-xs">
+            <div className="flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                <i className="fas fa-map-marker-alt" />
+              </span>
+              <div>
+                <p className="text-[9px] font-bold text-gray-400 uppercase">Admin Office Address</p>
+                <p className="text-xs font-semibold text-gray-800">
+                  {(adminUser as any).address || 'Piazza del Colosseo 1'}, {(adminUser as any).city || 'Rome'}, {(adminUser as any).country || 'Italy'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-[11px] flex-wrap gap-2">
+              <div className="flex items-center gap-1.5 text-gray-500">
+                <i className="fas fa-clock text-teal-600 text-xs" />
+                <span>Hours: Mon - Fri, 09:00 AM - 06:00 PM CET</span>
+              </div>
+              <a
+                href="https://www.sultanatitalia.edu"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-teal-600 hover:text-teal-700 font-bold flex items-center gap-1"
+              >
+                <i className="fas fa-globe text-xs" />
+                <span>www.sultanatitalia.edu</span>
+              </a>
             </div>
           </div>
         </div>

@@ -5,9 +5,7 @@
 -- 1. Exams
 INSERT INTO exams (name, code, description, is_active) VALUES
 ('NEET-UG', 'NEET_UG', 'National Eligibility cum Entrance Test for Undergraduate Medical in India', true),
-('IMAT (Italy)', 'IMAT', 'International Medical Admissions Test for English-taught Medicine in Italy', true),
-('UCAT (UK & ANZ)', 'UCAT', 'University Clinical Aptitude Test for Medicine & Dentistry', true),
-('MCAT (USA & Canada)', 'MCAT', 'Medical College Admission Test for North American Medical Schools', true)
+('IMAT (Italy)', 'IMAT', 'International Medical Admissions Test for English-taught Medicine in Italy', true)
 ON CONFLICT (code) DO NOTHING;
 
 -- 2. Departments

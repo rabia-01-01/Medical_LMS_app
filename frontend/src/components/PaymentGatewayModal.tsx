@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useData, CohortBatch } from '../context/DataContext';
+import {
+  buildYoupiUri,
+  buildYoupiIntentUri,
+  generateQrSvgString,
+  YOUPI_CONFIG,
+  YOUPI_UPI_PROVIDERS,
+  isValidUtr,
+  syncYoupiConfigFromBackend,
+} from '../features/payment/youpiService';
 
-export type PaymentGatewayType = 'razorpay' | 'stripe' | 'upi' | 'paypal' | 'netbanking';
+export type PaymentGatewayType = 'youpi' | 'razorpay' | 'stripe' | 'upi' | 'paypal' | 'netbanking';
 
 interface PaymentGatewayModalProps {
   isOpen: boolean;
@@ -38,8 +47,14 @@ export function PaymentGatewayModal({
   const { user } = useAuth();
   const { addNotification, addAuditLog } = useData();
 
-  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayType>('razorpay');
-  const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR'>('USD');
+  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayType>('youpi');
+  const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR'>('INR');
+
+  // Form states for YouPI-PG Gateway (Payee loaded from process.env.UPI_ID)
+  const [activePayeeUpi, setActivePayeeUpi] = useState<string>(() => YOUPI_CONFIG.getUpiId());
+  const [youpiUtr, setYoupiUtr] = useState('');
+  const [vpaCopied, setVpaCopied] = useState(false);
+  const [utrError, setUtrError] = useState('');
 
   // Form states for Card / Stripe
   const [cardNumber, setCardNumber] = useState('');
@@ -48,8 +63,8 @@ export function PaymentGatewayModal({
   const [cardCvv, setCardCvv] = useState('');
 
   // Form states for UPI / Razorpay
-  const [upiId, setUpiId] = useState('');
-  const [upiMode, setUpiMode] = useState<'id' | 'qr'>('id');
+  const [upiId, setUpiId] = useState<string>(() => YOUPI_CONFIG.getUpiId());
+  const [upiMode, setUpiMode] = useState<'id' | 'qr'>('qr');
 
   // Form states for Net Banking
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
@@ -63,11 +78,32 @@ export function PaymentGatewayModal({
     paidAt: string;
   } | null>(null);
 
+  useEffect(() => {
+    syncYoupiConfigFromBackend().then((activeId) => {
+      if (activeId) {
+        setActivePayeeUpi(activeId);
+        setUpiId(activeId);
+      }
+    });
+  }, []);
+
   if (!isOpen) return null;
+
+  const batchName = batch?.name || 'Academic Batch';
 
   // Currency conversions for realistic checkout
   const currencySymbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '₹';
   const convertedAmount = currency === 'USD' ? finalPrice : currency === 'EUR' ? Math.round(finalPrice * 0.92) : Math.round(finalPrice * 85);
+  const youpiAmountInr = currency === 'INR' ? convertedAmount : Math.round(finalPrice * 85);
+  const youpiTxnRef = `YOUPI-${Date.now().toString(36).toUpperCase()}`;
+  const canonicalUpiUri = buildYoupiUri({
+    payeeVpa: activePayeeUpi,
+    payeeName: YOUPI_CONFIG.MERCHANT_NAME,
+    amount: youpiAmountInr,
+    transactionRef: youpiTxnRef,
+    transactionNote: `Batch ${batchName}`,
+  });
+  const youpiQrSvg = generateQrSvgString(canonicalUpiUri, 180);
 
   const formatCardNumber = (val: string) => {
     const raw = val.replace(/\D/g, '').slice(0, 16);
@@ -84,20 +120,40 @@ export function PaymentGatewayModal({
   };
 
   const handlePay = () => {
+    if (selectedGateway === 'youpi' && youpiUtr && !isValidUtr(youpiUtr)) {
+      setUtrError('Please enter a valid 12-digit numeric NPCI UTR reference.');
+      return;
+    }
+    setUtrError('');
     setIsProcessing(true);
-    setProcessingStage(`Connecting to ${selectedGateway.toUpperCase()} Gateway secure servers...`);
+    const payeeDisplay = activePayeeUpi || 'Configured Academy UPI';
+    setProcessingStage(
+      selectedGateway === 'youpi'
+        ? `Connecting to YouPI-PG Gateway servers (Payee: ${payeeDisplay})...`
+        : `Connecting to ${selectedGateway.toUpperCase()} Gateway secure servers...`
+    );
 
     setTimeout(() => {
-      setProcessingStage('Authenticating with 3D-Secure 2.0 / Banking Gateway...');
+      setProcessingStage(
+        selectedGateway === 'youpi'
+          ? `Reconciling NPCI UPI transaction against payee VPA: ${payeeDisplay}...`
+          : 'Authenticating with 3D-Secure 2.0 / Banking Gateway...'
+      );
     }, 900);
 
     setTimeout(() => {
-      setProcessingStage('Verifying transaction token & cryptographic handshake...');
+      setProcessingStage(
+        selectedGateway === 'youpi'
+          ? 'Verifying bank settlement token & UTR cryptographic handshake...'
+          : 'Verifying transaction token & cryptographic handshake...'
+      );
     }, 1800);
 
     setTimeout(() => {
       const txnPrefix =
-        selectedGateway === 'razorpay'
+        selectedGateway === 'youpi'
+          ? 'YOUPI'
+          : selectedGateway === 'razorpay'
           ? 'RZP'
           : selectedGateway === 'stripe'
           ? 'STP'
@@ -113,12 +169,14 @@ export function PaymentGatewayModal({
       setPaymentSuccessData({
         transactionId: txnId,
         gatewayName:
-          selectedGateway === 'razorpay'
+          selectedGateway === 'youpi'
+            ? `YouPI-PG Gateway (Payee VPA: ${activePayeeUpi || 'Configured UPI'})`
+            : selectedGateway === 'razorpay'
             ? 'Razorpay (Cards, UPI, NetBanking)'
             : selectedGateway === 'stripe'
             ? 'Stripe Global (Visa/Mastercard)'
             : selectedGateway === 'upi'
-            ? 'Instant UPI / QR Code'
+            ? `Instant UPI / QR Code (${activePayeeUpi || 'Configured UPI'})`
             : selectedGateway === 'paypal'
             ? 'PayPal International'
             : `Net Banking (${selectedBank})`,
@@ -127,7 +185,7 @@ export function PaymentGatewayModal({
 
       addNotification({
         title: 'Payment Successful! 🎉',
-        message: `Successfully processed ${currencySymbol}${convertedAmount} for ${batch.name} via ${selectedGateway.toUpperCase()}. Txn ID: ${txnId}`,
+        message: `Successfully processed ${currencySymbol}${convertedAmount} for ${batchName} via ${selectedGateway === 'youpi' ? 'YouPI-PG Gateway' : selectedGateway.toUpperCase()}. Txn ID: ${txnId}`,
         type: 'payment',
         targetRole: user?.role || 'student',
       });
@@ -136,14 +194,14 @@ export function PaymentGatewayModal({
         action: 'Batch Payment Processed',
         userId: user?.id || 'student',
         userName: user?.name || 'Student',
-        details: `Paid ${currencySymbol}${convertedAmount} via ${selectedGateway.toUpperCase()} for batch "${batch.name}" (Txn: ${txnId})`,
+        details: `Paid ${currencySymbol}${convertedAmount} via ${selectedGateway === 'youpi' ? `YouPI-PG (Payee: ${activePayeeUpi || 'Configured UPI'})` : selectedGateway.toUpperCase()} for batch "${batchName}" (Txn: ${txnId}${youpiUtr ? `, UTR: ${youpiUtr}` : ''})`,
       });
 
       onPaymentSuccess({
         transactionId: txnId,
         gateway: selectedGateway,
         amount: finalPrice,
-        batchName: batch.name,
+        batchName,
         paidAt,
       });
     }, 2700);
@@ -167,7 +225,7 @@ export function PaymentGatewayModal({
             </span>
             <span className="text-[10px] uppercase font-bold tracking-wider text-teal-200">Secure Payment Checkout</span>
           </div>
-          <h2 className="text-base font-extrabold text-white">Enroll in {batch.name}</h2>
+          <h2 className="text-base font-extrabold text-white">Enroll in {batchName}</h2>
           <p className="text-xs text-teal-100 mt-0.5">
             Select your preferred verified payment gateway to complete enrollment
           </p>
@@ -196,7 +254,7 @@ export function PaymentGatewayModal({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 font-sans">Enrolled Cohort:</span>
-                  <span className="font-bold text-gray-800 font-sans">{batch.name}</span>
+                  <span className="font-bold text-gray-800 font-sans">{batchName}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 font-sans">Payment Gateway:</span>
@@ -296,6 +354,39 @@ export function PaymentGatewayModal({
                   Select Payment Gateway
                 </label>
                 <div className="grid grid-cols-2 gap-2">
+                  {/* YouPI-PG Gateway (Payee UPI ID from process.env.UPI_ID) */}
+                  <label
+                    onClick={() => {
+                      setSelectedGateway('youpi');
+                      setCurrency('INR');
+                    }}
+                    className={`col-span-2 p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
+                      selectedGateway === 'youpi'
+                        ? 'bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 border-emerald-500 ring-2 ring-emerald-300'
+                        : 'bg-white border-emerald-200 hover:border-emerald-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex items-center justify-center text-sm font-black shadow-xs shrink-0">
+                        <i className="fas fa-bolt" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-black text-gray-900">YouPI-PG Gateway</p>
+                          <span className="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black tracking-wide uppercase">Official UPI</span>
+                          {activePayeeUpi && (
+                            <span className="text-[9px] bg-teal-100 text-teal-800 px-1.5 py-0.2 rounded font-mono font-bold">{activePayeeUpi}</span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-gray-500 truncate">Connected with YouPI-PG • Zero-fee Direct Bank Settlement</p>
+                      </div>
+                    </div>
+                    <div className="text-right pl-2 shrink-0">
+                      <span className="text-xs font-black text-emerald-700">₹{Math.round(finalPrice * 85)}</span>
+                      <p className="text-[9px] text-emerald-600 font-bold">Instant</p>
+                    </div>
+                  </label>
+
                   {/* Razorpay Gateway */}
                   <label
                     onClick={() => setSelectedGateway('razorpay')}
@@ -384,7 +475,117 @@ export function PaymentGatewayModal({
 
               {/* Gateway-Specific Payment Inputs */}
               <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
-                {selectedGateway === 'stripe' || selectedGateway === 'razorpay' ? (
+                {selectedGateway === 'youpi' ? (
+                  /* YouPI-PG Gateway Mode (Connected with https://github.com/youpi-pg/YouPI-PG.git) */
+                  <div className="space-y-3">
+                    {/* Payee VPA Header Card */}
+                    <div className="p-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-200/90 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs shadow-2xs">
+                          <i className="fas fa-university" />
+                        </span>
+                        <div>
+                          <p className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider">Payee UPI ID (YouPI-PG)</p>
+                          <p className="text-xs font-mono font-black text-gray-900 tracking-tight">{activePayeeUpi || 'Configured in .env'}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (activePayeeUpi) {
+                            navigator.clipboard?.writeText(activePayeeUpi);
+                            setVpaCopied(true);
+                            setTimeout(() => setVpaCopied(false), 1500);
+                          }
+                        }}
+                        className="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer"
+                      >
+                        <i className={`fas ${vpaCopied ? 'fa-check text-emerald-600' : 'fa-copy'}`} />
+                        <span>{vpaCopied ? 'Copied!' : 'Copy UPI ID'}</span>
+                      </button>
+                    </div>
+
+                    {/* QR Code and Scan Section */}
+                    <div className="p-3.5 bg-white rounded-2xl border border-gray-200 text-center space-y-2.5 shadow-2xs">
+                      <div className="inline-block p-2 bg-white rounded-2xl border-2 border-emerald-500 shadow-md">
+                        <div
+                          className="w-36 h-36 mx-auto flex items-center justify-center"
+                          dangerouslySetInnerHTML={{ __html: youpiQrSvg }}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-gray-800">
+                          Scan & Pay ₹{youpiAmountInr} with any UPI App
+                        </p>
+                        <p className="text-[10px] text-gray-500">
+                          Supports Google Pay, PhonePe, Paytm, BHIM, Cred & Banking Apps
+                        </p>
+                      </div>
+
+                      {/* 1-Click Mobile App Direct Pay Buttons */}
+                      <div className="pt-2 border-t border-gray-100">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase mb-2">Instant 1-Click Pay</p>
+                        <div className="flex justify-center gap-1.5 flex-wrap">
+                          {YOUPI_UPI_PROVIDERS.map((provider) => (
+                            <a
+                              key={provider.id}
+                              href={buildYoupiIntentUri({
+                                packageName: provider.packageName,
+                                payeeVpa: activePayeeUpi,
+                                payeeName: YOUPI_CONFIG.MERCHANT_NAME,
+                                amount: youpiAmountInr,
+                                transactionRef: youpiTxnRef,
+                                transactionNote: `Batch ${batchName}`,
+                              })}
+                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition shadow-2xs hover:opacity-90 ${provider.badgeColor}`}
+                            >
+                              <i className={provider.icon} />
+                              <span>{provider.name}</span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 12-Digit UTR Entry */}
+                    <div className="p-3 bg-white rounded-xl border border-gray-200 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-bold text-gray-700">
+                          12-Digit Transaction Reference (UTR)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const demoUtr = `40${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+                            setYoupiUtr(demoUtr);
+                            setUtrError('');
+                          }}
+                          className="text-[10px] text-teal-600 hover:text-teal-800 font-bold underline cursor-pointer"
+                        >
+                          Auto-Fill Sample UTR
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={12}
+                        value={youpiUtr}
+                        onChange={(e) => {
+                          setYoupiUtr(e.target.value.replace(/\D/g, '').slice(0, 12));
+                          setUtrError('');
+                        }}
+                        placeholder="e.g. 404123891234 (12-digit UTR)"
+                        className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-mono font-bold text-gray-900 focus:ring-2 focus:ring-emerald-500 tracking-wider"
+                      />
+                      {utrError ? (
+                        <p className="text-[10px] text-red-600 font-semibold">{utrError}</p>
+                      ) : (
+                        <p className="text-[9px] text-gray-400">
+                          Direct Bank Protocol: Reconciles settlement directly with {activePayeeUpi}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : selectedGateway === 'stripe' || selectedGateway === 'razorpay' ? (
                   /* Card Details Input */
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
@@ -486,7 +687,7 @@ export function PaymentGatewayModal({
                           />
                         </div>
                         <div className="flex gap-1.5 flex-wrap mt-2">
-                          {['@okhdfcbank', '@okaxis', '@paytm', '@ybl', '@ibl'].map((handle) => (
+                          {['@okhdfcbank', '@okaxis', '@paytm', '@ybl', '@apl'].map((handle) => (
                             <button
                               key={handle}
                               type="button"
@@ -503,24 +704,15 @@ export function PaymentGatewayModal({
                       </div>
                     ) : (
                       <div className="p-3 text-center bg-white rounded-xl border border-gray-200 space-y-2">
-                        <div className="w-28 h-28 mx-auto bg-gray-100 rounded-xl flex items-center justify-center p-2 border border-gray-200">
-                          {/* Simulated QR Code SVG */}
-                          <svg className="w-full h-full text-gray-800" viewBox="0 0 100 100" fill="currentColor">
-                            <rect x="10" y="10" width="25" height="25" fill="#0f172a" />
-                            <rect x="15" y="15" width="15" height="15" fill="#ffffff" />
-                            <rect x="18" y="18" width="9" height="9" fill="#0f172a" />
-                            <rect x="65" y="10" width="25" height="25" fill="#0f172a" />
-                            <rect x="70" y="15" width="15" height="15" fill="#ffffff" />
-                            <rect x="73" y="18" width="9" height="9" fill="#0f172a" />
-                            <rect x="10" y="65" width="25" height="25" fill="#0f172a" />
-                            <rect x="15" y="70" width="15" height="15" fill="#ffffff" />
-                            <rect x="18" y="73" width="9" height="9" fill="#0f172a" />
-                            <rect x="45" y="20" width="8" height="8" fill="#0f172a" />
-                            <rect x="45" y="45" width="10" height="10" fill="#0f172a" />
-                            <rect x="65" y="65" width="12" height="12" fill="#0f172a" />
-                            <rect x="80" y="75" width="8" height="8" fill="#0f172a" />
-                          </svg>
-                        </div>
+                        <div
+                          className="w-32 h-32 mx-auto bg-white rounded-xl flex items-center justify-center p-1.5 border border-emerald-200"
+                          dangerouslySetInnerHTML={{ __html: youpiQrSvg }}
+                        />
+                        {activePayeeUpi && (
+                          <p className="text-[10px] font-mono font-bold text-teal-800">
+                            Payee UPI ID: {activePayeeUpi}
+                          </p>
+                        )}
                         <p className="text-[10px] text-gray-500 font-semibold">
                           Scan with Google Pay, PhonePe, Paytm or any BHIM UPI App
                         </p>

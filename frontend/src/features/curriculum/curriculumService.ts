@@ -35,24 +35,6 @@ export const DEFAULT_EXAMS: Exam[] = [
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   },
-  {
-    id: 'exam-ucat',
-    name: 'UCAT (UK & ANZ)',
-    code: 'UCAT',
-    description: 'University Clinical Aptitude Test for Medicine & Dentistry',
-    is_active: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'exam-mcat',
-    name: 'MCAT (USA & Canada)',
-    code: 'MCAT',
-    description: 'Medical College Admission Test for North American Medical Schools',
-    is_active: true,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
 ];
 
 export const DEFAULT_CURRICULUM: SubjectWithChapters[] = [

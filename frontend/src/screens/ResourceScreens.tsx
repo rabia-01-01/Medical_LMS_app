@@ -218,12 +218,15 @@ function useResourceUrl(resource: any) {
 // ==================== RESOURCE VIEWER ====================
 export function ResourceViewer({ onBack, resource }: { onBack: () => void; resource?: any }) {
   const { user } = useAuth();
-  if (!hasResourceAccess(user, 'resources') && !hasResourceAccess(user, 'courses')) {
+  if (!hasResourceAccess(user, 'resources') && !hasResourceAccess(user, 'resourcesFree') && !hasResourceAccess(user, 'courses')) {
     return <AccessRestrictedScreen moduleName="Learning Resources" onBack={onBack} />;
   }
   const r = resource || { title: 'Document', type: 'PDF', subject: 'General', size: '5 MB', uploaderName: 'Faculty', date: '2024-12-15' };
 
-  if (user?.role === 'student' && !user.isPaid && !isResourceFree(r)) {
+  const studentHasPaidAccess =
+    user?.role !== 'student' ||
+    (hasResourceAccess(user, 'resourcesPaid') && (Boolean(user?.isPaid) || Boolean(user?.batch && user?.batch !== 'None')));
+  if (user?.role === 'student' && !studentHasPaidAccess && !isResourceFree(r)) {
     return (
       <div>
         <Header title={r.title || 'Premium Resource'} showBack onBack={onBack} />

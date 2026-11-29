@@ -97,7 +97,7 @@ export function EnrollStudentsModal({ course, onClose, onSuccess }: EnrollStuden
     }
   };
 
-  const examCategories = ['All', 'NEET', 'IMAT', 'UCAT', 'MCAT'];
+  const examCategories = ['All', 'NEET', 'IMAT'];
   const allVisibleSelected = unenrolledStudents.length > 0 && unenrolledStudents.every(s => selectedStudentIds.includes(s.id));
 
   return (

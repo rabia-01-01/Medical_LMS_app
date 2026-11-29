@@ -10,6 +10,7 @@ import { AssessmentCreator } from '../features/assessments';
 import { AIMCQGenerator } from '../components/AdminAIMCQGenerator';
 import { StudentStudyProgressModal } from '../components/StudentStudyProgressModal';
 import { ContactDetailsCard } from '../components/ContactDetailsCard';
+import { AppLogo } from '../components/AppLogo';
 
 // ==================== FACULTY DASHBOARD ====================
 export function FacultyDashboard({ onNavigate }: { onNavigate: (screen: string, data?: any) => void }) {
@@ -42,10 +43,13 @@ export function FacultyDashboard({ onNavigate }: { onNavigate: (screen: string, 
     <div>
       <div className="gradient-header pb-6">
         <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-gray-300 text-xs">Welcome,</p>
-            <h1 className="text-white text-lg font-bold">{user?.name || 'Faculty'}</h1>
-            <p className="text-teal-300 text-xs">{user?.department || 'Faculty'}</p>
+          <div className="flex items-center gap-3">
+            <AppLogo size="md" variant="circular" glow className="p-0.5 bg-white shadow-md border-2 border-teal-300/40 shrink-0" />
+            <div>
+              <p className="text-gray-300 text-xs">Welcome,</p>
+              <h1 className="text-white text-lg font-bold">{user?.name || 'Faculty'}</h1>
+              <p className="text-teal-300 text-xs">{user?.department || 'Faculty'}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3 relative z-10">
             <button onClick={() => onNavigate('notifications')} className="relative w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -461,6 +465,8 @@ export function UploadResource({ onBack, defaultType }: { onBack: () => void; de
         fileSize: selectedFile?.size || 0,
         base64Data: formData.fileData,
         readingContent: formData.readingContent.trim() || undefined,
+        isPaid,
+        accessTier: isPaid ? 'paid' : 'free',
       }, user.id, user.name);
 
       // 2. DataContext state update with identical id, resolved subject and free/paid tier
@@ -621,7 +627,7 @@ export function UploadResource({ onBack, defaultType }: { onBack: () => void; de
             onChange={(e) => setFormData(p => ({ ...p, examCategory: e.target.value }))} 
             className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
           >
-            <option>NEET</option><option>IMAT</option><option>UCAT</option><option>MCAT</option>
+            <option>NEET</option><option>IMAT</option>
           </select>
         </div>
 

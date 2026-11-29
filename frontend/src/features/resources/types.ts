@@ -31,6 +31,8 @@ export interface ResourceWithFile extends LearningResource {
   sizeFormatted?: string;
   fileData?: string;
   readingContent?: string;
+  isPaid?: boolean;
+  accessTier?: 'free' | 'paid';
 }
 
 export interface ResourceFilter {
@@ -62,6 +64,8 @@ export interface CreateResourceInput {
   base64Data?: string;
   // Specific content for the Document Reading Section
   readingContent?: string;
+  isPaid?: boolean;
+  accessTier?: 'free' | 'paid';
 }
 
 export interface StorageUploadResult {

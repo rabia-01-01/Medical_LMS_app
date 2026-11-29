@@ -52,9 +52,21 @@ export function deduplicateAndMergeResources(cloudResources = [], localResources
   }
 
   function mergeItems(target, incoming) {
-    if (!target.subject || target.subject === 'General') {
-      if (incoming.subject && incoming.subject !== 'General') target.subject = incoming.subject;
-      else if (incoming.subjectName && incoming.subjectName !== 'General') target.subject = incoming.subjectName;
+    if (incoming.title) target.title = incoming.title;
+    if (incoming.type) target.type = incoming.type;
+    if (incoming.status) target.status = incoming.status;
+    if (incoming.batch) target.batch = incoming.batch;
+    if (incoming.subject && incoming.subject !== 'General') {
+      target.subject = incoming.subject;
+    } else if ((!target.subject || target.subject === 'General') && incoming.subjectName && incoming.subjectName !== 'General') {
+      target.subject = incoming.subjectName;
+    }
+    if (typeof incoming.isPaid === 'boolean') {
+      target.isPaid = incoming.isPaid;
+      target.accessTier = incoming.accessTier || (incoming.isPaid ? 'paid' : 'free');
+    } else if (incoming.accessTier) {
+      target.accessTier = incoming.accessTier;
+      target.isPaid = incoming.accessTier === 'paid';
     }
     if (!target.readingContent && incoming.readingContent) target.readingContent = incoming.readingContent;
     if (!target.fileData && incoming.fileData) target.fileData = incoming.fileData;
@@ -68,7 +80,6 @@ export function deduplicateAndMergeResources(cloudResources = [], localResources
     }
     if (incoming.courseId && !target.courseId) target.courseId = incoming.courseId;
     if (incoming.chapterId && !target.chapterId) target.chapterId = incoming.chapterId;
-    if (incoming.batch && target.batch === 'Batch 1 (Dec)') target.batch = incoming.batch;
     if (!target.date || target.date === 'Recent') {
       target.date = incoming.date || incoming.created_at?.split('T')[0] || target.date;
     }
@@ -108,6 +119,8 @@ export function deduplicateAndMergeResources(cloudResources = [], localResources
       readingContent: cr.readingContent,
       isCloud: !!(cr.file?.storage_path || cr.storagePath),
       topicMaterialOnly: cr.topicMaterialOnly,
+      isPaid: typeof cr.isPaid === 'boolean' ? cr.isPaid : (cr.accessTier === 'free' ? false : (cr.accessTier === 'paid' ? true : undefined)),
+      accessTier: cr.accessTier || (typeof cr.isPaid === 'boolean' ? (cr.isPaid ? 'paid' : 'free') : undefined),
     };
 
     const secKey = getSecondaryKey(normalized);

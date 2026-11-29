@@ -37,7 +37,7 @@ export interface StudentEnrollmentSummary {
 export interface CourseWithEnrollmentStatus {
   id: string;
   name: string;
-  category: string; // NEET, IMAT, UCAT, MCAT
+  category: string; // NEET, IMAT
   description: string;
   subjects: string[];
   duration: string;

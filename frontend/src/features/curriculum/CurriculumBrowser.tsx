@@ -1588,7 +1588,7 @@ export function CurriculumBrowser({
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-teal-950">Clinical Scope:</p>
                       <p className="break-words">
-                        High-yield medical focus for competitive entrance (NEET, IMAT, UCAT). Review associated lecture handouts and question drills below.
+                        High-yield medical focus for competitive entrance (NEET, IMAT). Review associated lecture handouts and question drills below.
                       </p>
                     </div>
                   </div>

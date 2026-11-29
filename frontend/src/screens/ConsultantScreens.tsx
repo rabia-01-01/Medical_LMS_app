@@ -11,6 +11,7 @@ import {
   createNewApplicantChecklist,
 } from '../features/consultancy/types';
 import { ContactDetailsCard } from '../components/ContactDetailsCard';
+import { AppLogo } from '../components/AppLogo';
 
 // ============================================================================
 // STAGE CONFIGURATION & LABELS
@@ -169,6 +170,7 @@ export function ConsultantDashboard({
                 <i className="fas fa-arrow-left text-sm" />
               </button>
             )}
+            <AppLogo size="sm" variant="circular" className="p-0.5 bg-white shadow-sm border border-teal-300/40 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-md bg-teal-400/20 text-teal-300 flex items-center justify-center text-xs">

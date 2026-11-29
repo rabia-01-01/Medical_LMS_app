@@ -9,12 +9,18 @@ interface ContactDetailsCardProps {
 }
 
 export function ContactDetailsCard({ targetUser, canEdit, onUpdated }: ContactDetailsCardProps) {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, login } = useAuth();
   const { updateUser, addAuditLog } = useData();
 
   const user = targetUser || currentUser;
   const isAdmin = currentUser?.role === 'admin';
-  const showEditButton = Boolean(canEdit || isAdmin);
+  const isSelf = Boolean(
+    currentUser &&
+    user &&
+    (currentUser.id === user.id || currentUser.email?.toLowerCase() === user.email?.toLowerCase())
+  );
+  // Every user can edit their own contact details, and admin can edit any user's contact details
+  const showEditButton = Boolean(canEdit || isAdmin || isSelf);
 
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -47,26 +53,34 @@ export function ContactDetailsCard({ targetUser, canEdit, onUpdated }: ContactDe
 
   const handleSave = () => {
     if (!user) return;
+    const actorRole = isAdmin ? 'admin' : (currentUser?.role || 'user');
+    const updatedFields = {
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      whatsapp: formData.whatsapp.trim(),
+      city: formData.city.trim(),
+      country: formData.country.trim(),
+      address: formData.address.trim(),
+      emergencyContact: formData.emergencyContact.trim(),
+    };
+
     updateUser(
       user.id,
-      {
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
-        whatsapp: formData.whatsapp.trim(),
-        city: formData.city.trim(),
-        country: formData.country.trim(),
-        address: formData.address.trim(),
-        emergencyContact: formData.emergencyContact.trim(),
-      },
-      'admin',
+      updatedFields,
+      actorRole,
       currentUser?.email
     );
 
+    // Keep active session in sync if editing own profile
+    if (isSelf && login && currentUser) {
+      login({ ...currentUser, ...updatedFields });
+    }
+
     addAuditLog({
-      action: 'User Contact Details Updated',
-      userId: currentUser?.id || 'admin',
-      userName: currentUser?.name || 'Administrator',
-      details: `Admin updated contact info for ${user.name} (${user.role}): Phone=${formData.phone}, Email=${formData.email}, WhatsApp=${formData.whatsapp}`,
+      action: isSelf ? 'Profile Contact Details Updated' : 'Admin User Contact Details Updated',
+      userId: currentUser?.id || 'user',
+      userName: currentUser?.name || 'User',
+      details: `${isSelf ? 'User updated own' : 'Admin updated'} contact info for ${user.name} (${user.role}): Phone=${formData.phone}, Email=${formData.email}, WhatsApp=${formData.whatsapp}`,
     });
 
     setSavedSuccess(true);
@@ -95,7 +109,7 @@ export function ContactDetailsCard({ targetUser, canEdit, onUpdated }: ContactDe
               type="button"
               onClick={handleOpenEdit}
               className="px-2.5 py-1 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/60 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
-              title="Admin: Edit user contact details"
+              title={isAdmin && !isSelf ? "Admin: Edit user contact details" : "Edit your contact details"}
             >
               <i className="fas fa-user-edit text-[10px]" />
               <span>Edit Contact</span>

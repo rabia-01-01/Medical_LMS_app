@@ -14,7 +14,7 @@ import {
 import { StudentHome, StudentCourses, StudentResources, StudentCommunity, StudentProfile, NotificationsScreen, AnnouncementsScreen, AboutScreen, DepartmentsScreen, HelpScreen, CalendarScreen, AnalyticsScreen } from './screens/StudentScreens';
 import { QuizList, QuizDetail, ActiveQuiz, QuizResults } from './screens/QuizScreens';
 import { FacultyDashboard, FacultyCourses, UploadResource, CreateQuiz, FacultySubmissions, FacultyNotifications, FacultyProfile, FacultyAnnouncements, FacultyCommunity, FacultyResources } from './screens/FacultyScreens';
-import { AdminDashboard, AdminUsers, AdminDepartments, AdminCourses, AdminResources, AdminNotifications, AuditLogs, AdminSettings, AdminCommunity, AdminAnnouncements, AddUser, SendAnnouncement, SendNotification } from './screens/AdminScreens';
+import { AdminDashboard, AdminUsers, AdminDepartments, AdminCoupons, AdminCourses, AdminResources, AdminNotifications, AuditLogs, AdminSettings, AdminCommunity, AdminAnnouncements, AddUser, SendAnnouncement, SendNotification } from './screens/AdminScreens';
 import { ConsultantDashboard, ConsultantProfile } from './screens/ConsultantScreens';
 import { ResourceViewer, CourseDetail } from './screens/ResourceScreens';
 import { FullscreenControl, DisplayMode } from './components/FullscreenControl';
@@ -212,6 +212,7 @@ function AppContent() {
         case 'users': return <AdminUsers onBack={handleBack} onNavigate={handleNavigate} />;
         case 'add-user': return <AddUser onBack={handleBack} />;
         case 'departments': return <AdminDepartments onBack={handleBack} />;
+        case 'coupons': return <AdminCoupons onBack={handleBack} onNavigate={handleNavigate} />;
         case 'courses': return <AdminCourses onBack={handleBack} onNavigate={handleNavigate} />;
         case 'resources': return <AdminResources onBack={handleBack} onNavigate={handleNavigate} />;
         case 'announcements': return <AdminAnnouncements onBack={handleBack} onNavigate={handleNavigate} />;

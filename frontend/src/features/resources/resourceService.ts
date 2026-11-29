@@ -318,6 +318,8 @@ export async function createResource(
         sizeFormatted: formatFileSize(fileSize),
         fileData: input.base64Data,
         readingContent: input.readingContent,
+        isPaid: typeof input.isPaid === 'boolean' ? input.isPaid : (input.accessTier ? input.accessTier === 'paid' : undefined),
+        accessTier: input.accessTier || (typeof input.isPaid === 'boolean' ? (input.isPaid ? 'paid' : 'free') : undefined),
       };
 
       // Also persist to local cache so offline view works seamlessly
@@ -349,6 +351,8 @@ export async function createResource(
     sizeFormatted: formatFileSize(fileSize),
     fileData: input.base64Data,
     readingContent: input.readingContent,
+    isPaid: typeof input.isPaid === 'boolean' ? input.isPaid : (input.accessTier ? input.accessTier === 'paid' : undefined),
+    accessTier: input.accessTier || (typeof input.isPaid === 'boolean' ? (input.isPaid ? 'paid' : 'free') : undefined),
     file: {
       id: fileId,
       resource_id: resourceId,
@@ -455,6 +459,8 @@ export async function fetchResources(filter?: ResourceFilter): Promise<ResourceW
               sizeFormatted: file?.file_size ? formatFileSize(file.file_size) : localCached?.sizeFormatted,
               fileData: localCached?.fileData,
               readingContent: localCached?.readingContent,
+              isPaid: localCached?.isPaid,
+              accessTier: localCached?.accessTier,
             };
           })
         );
@@ -525,4 +531,17 @@ export async function deleteResource(
   saveLocalResources(updated);
 
   return true;
+}
+
+/**
+ * Updates an existing resource in the local client cache
+ */
+export function updateCachedResource(resourceId: string, updates: Partial<ResourceWithFile>): void {
+  try {
+    const local = loadLocalResources();
+    const updated = local.map((r) => r.id === resourceId ? { ...r, ...updates } : r);
+    saveLocalResources(updated);
+  } catch (e) {
+    console.warn('[resourceService] updateCachedResource error:', e);
+  }
 }

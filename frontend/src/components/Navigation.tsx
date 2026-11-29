@@ -2,6 +2,7 @@ import React from 'react';
 import { useRbac } from '../hooks/useRbac';
 import type { PermissionCapability } from '../features/auth/rbac';
 import type { AccessModuleKey } from '../features/auth/accessControl';
+import { AppLogo, LogoSize } from './AppLogo';
 
 interface BottomNavProps {
   items: { icon: string; label: string; id: string; locked?: boolean }[];
@@ -46,9 +47,11 @@ interface HeaderProps {
   onBack?: () => void;
   rightAction?: React.ReactNode;
   gradient?: boolean;
+  showLogo?: boolean;
+  logoSize?: LogoSize;
 }
 
-export function Header({ title, subtitle, showBack, onBack, rightAction, gradient = true }: HeaderProps) {
+export function Header({ title, subtitle, showBack, onBack, rightAction, gradient = true, showLogo = false, logoSize = 'sm' }: HeaderProps) {
   return (
     <>
       <div className={`px-4 py-3 flex items-center gap-3 ${gradient ? 'gradient-header' : 'bg-white border-b border-gray-100'}`}>
@@ -56,6 +59,13 @@ export function Header({ title, subtitle, showBack, onBack, rightAction, gradien
           <button onClick={onBack} className={`text-lg ${gradient ? 'text-white' : 'text-gray-700'} z-10 relative`}>
             <i className="fas fa-arrow-left" />
           </button>
+        )}
+        {showLogo && (
+          <AppLogo
+            size={logoSize}
+            variant="circular"
+            className="shrink-0 p-0.5 bg-white border border-amber-300/40 shadow-2xs"
+          />
         )}
         <div className="flex-1">
           <h1 className={`text-lg font-bold ${gradient ? 'text-white' : 'text-gray-900'}`}>{title}</h1>

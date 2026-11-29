@@ -123,7 +123,7 @@ function buildChatSystemPrompt(studentContext = {}) {
     const completedChapters = Number.isFinite(studentContext.completedChaptersCount) ? studentContext.completedChaptersCount : 0;
     const activeQuizzes = Number.isFinite(studentContext.activeQuizzesCount) ? studentContext.activeQuizzesCount : 0;
 
-    return `You are the AI Academic Assistant for Sultanat e Italia Medica LMS (NEET, IMAT, UCAT, MCAT preparation and Study Abroad Italy admissions).
+    return `You are the AI Academic Assistant for Sultanat e Italia Medica LMS (NEET & IMAT preparation and Study Abroad Italy admissions).
 Keep replies accurate, structured with brief bullet points or bold key terms, concise (under 180 words unless explaining a medical concept), and encouraging.
 
 Student Live Portal Context:

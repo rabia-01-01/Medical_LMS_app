@@ -313,6 +313,7 @@ export interface BatchCoupon {
   discountValue?: number;
   description: string;
   validUntil?: string;
+  expiresAt?: string; // alias
   isActive?: boolean;
   active?: boolean; // alias
 }
@@ -349,6 +350,123 @@ export const DEFAULT_COUPONS: BatchCoupon[] = [
   { id: 'c-4', code: 'IMATSUMMER', discountPercent: 25, discountType: 'percentage', discountValue: 25, batchName: 'Batch 2 (May/June)', applicableBatch: 'Batch 2 (May/June)', description: '25% off IMAT summer admissions cohort', isActive: true, active: true },
 ];
 
+export const DEFAULT_RESOURCES: Resource[] = [
+  {
+    id: 'res-free-1',
+    title: 'NEET 2026 Full-Length Biology Mock Test Series (Paper 1)',
+    type: 'Test Series',
+    subject: 'Biology',
+    courseId: 'course-neet-ug',
+    uploaderId: 'u-faculty-1',
+    uploaderName: 'Dr. Sarah Jenkins',
+    date: '2026-02-15',
+    size: '3.4 MB',
+    status: 'published',
+    examCategory: 'NEET',
+    fileName: 'NEET_2026_Full_Biology_Mock_Test_Paper_1.pdf',
+    storagePath: '/resources/neet-bio-mock-1.pdf',
+    batch: 'All',
+    isPaid: false,
+    accessTier: 'free',
+    readingContent: '# NEET 2026 Full-Length Biology Mock Test Series (Paper 1)\n\n### Section A: Botany (1-35 Compulsory)\n1. Which organelle is known as the powerhouse of the cell?\n- A) Ribosome\n- B) Mitochondria (Correct: Site of cellular respiration & ATP production)\n- C) Lysosome\n- D) Golgi apparatus\n\n2. In a typical angiosperm embryo sac, the egg apparatus consists of:\n- A) One egg cell and two synergids (Correct)\n- B) Three antipodals\n- C) Two polar nuclei\n- D) Central cell only\n\n### Section B: Zoology (36-50 Optional 10/15)\n3. Blood calcium level is regulated primarily by which hormone pair?\n- A) Calcitonin and Parathyroid hormone (PTH) (Correct: Antagonistic control)\n- B) Insulin and Glucagon\n- C) Aldosterone and ANF\n- D) Epinephrine and Norepinephrine\n\n*Detailed answer keys and high-yield NCERT page references are available for every question.*'
+  },
+  {
+    id: 'res-free-2',
+    title: 'IMAT 2024 Past Year Question Paper (PYQ) Official Solutions',
+    type: 'PYQ',
+    subject: 'Logical Reasoning',
+    courseId: 'course-imat',
+    uploaderId: 'u-consultant-1',
+    uploaderName: 'Dr. Marco Rossi',
+    date: '2026-01-20',
+    size: '2.8 MB',
+    status: 'published',
+    examCategory: 'IMAT',
+    fileName: 'IMAT_2024_Official_PYQ_With_Solutions.pdf',
+    storagePath: '/resources/imat-2024-pyq.pdf',
+    batch: 'All',
+    isPaid: false,
+    accessTier: 'free',
+    readingContent: '# IMAT 2024 Past Year Question Paper (PYQ)\n\n### Section 1: Reading Skills and Knowledge Acquired in Studies\n1. Critical deduction questions analyze premise, counter-premise, and underlying unstated assumptions.\n\n### Section 2: Logical Reasoning and Numerical Problem Solving\n2. Speed-distance-time and probability combinations commonly assessed in Italian medical admissions.\n\n### Section 3 & 4: Biology and Chemistry\n3. Biochemical pathways, glycolysis rate-limiting enzymes (PFK-1), and Mendelian inheritance ratios.\n\n*Official scoring benchmarks and historical minimum cut-off scores included.*'
+  },
+  {
+    id: 'res-free-3',
+    title: 'NEET Organic Chemistry Reactions & Mechanisms PYQ Bank (2019-2025)',
+    type: 'PYQ',
+    subject: 'Chemistry',
+    courseId: 'course-neet-ug',
+    uploaderId: 'u-faculty-1',
+    uploaderName: 'Dr. Sarah Jenkins',
+    date: '2026-02-01',
+    size: '4.1 MB',
+    status: 'published',
+    examCategory: 'NEET',
+    fileName: 'NEET_Organic_Chemistry_PYQ_Archive.pdf',
+    storagePath: '/resources/neet-chem-pyq.pdf',
+    batch: 'All',
+    isPaid: false,
+    accessTier: 'free',
+    readingContent: '# NEET Organic Chemistry PYQ Bank (2019-2025)\n\n### 1. Nucleophilic Addition & Aldol Condensation\nReview of cross-aldol condensation mechanisms, alpha-hydrogen acidity, and Cannizzaro disproportionation reactions.\n\n### 2. Electrophilic Aromatic Substitution (EAS)\nDirecting effects of substituents: Ortho/Para directors vs Meta directors on benzene rings.\n\n### 3. Named Reactions Rapid Revision\nReimer-Tiemann, Kolbe-Schmitt, Sandmeyer, and Gattermann reactions.'
+  },
+  {
+    id: 'res-free-4',
+    title: 'Physics High-Yield Mechanics & Electrodynamics Test Series',
+    type: 'Test Series',
+    subject: 'Physics',
+    courseId: 'course-neet-ug',
+    uploaderId: 'u-admin-1',
+    uploaderName: 'Alice Kernel',
+    date: '2026-02-10',
+    size: '3.9 MB',
+    status: 'published',
+    examCategory: 'NEET',
+    fileName: 'Physics_HighYield_Practice_Test_Series.pdf',
+    storagePath: '/resources/physics-test-series.pdf',
+    batch: 'All',
+    isPaid: false,
+    accessTier: 'free',
+    readingContent: '# Physics High-Yield Mechanics & Electrodynamics Practice Test Series\n\n### Part 1: Rotational Motion and Moment of Inertia\nDerivation and application of parallel and perpendicular axis theorems with standard geometries.\n\n### Part 2: Gauss Law and Capacitance\nFlux through Gaussian surfaces and equivalent capacitance in series-parallel combinations.\n\n### Part 3: Electromagnetic Induction & Alternating Current\nFaraday law, Lenz law polarity, and RLC series resonance calculations.'
+  },
+  {
+    id: 'res-paid-1',
+    title: 'Complete Human Anatomy & Clinical Physiology Atlas (Master Notes)',
+    type: 'PDF',
+    subject: 'Biology',
+    courseId: 'course-neet-ug',
+    uploaderId: 'u-admin-1',
+    uploaderName: 'Alice Kernel',
+    date: '2026-02-12',
+    size: '12.5 MB',
+    status: 'published',
+    examCategory: 'NEET',
+    fileName: 'Anatomy_Clinical_Physiology_Master_Notes.pdf',
+    storagePath: '/resources/anatomy-master-notes.pdf',
+    batch: 'All',
+    isPaid: true,
+    accessTier: 'paid',
+    readingContent: '# Complete Clinical Anatomy & Physiology Notes (Paid / Premium)\n\nFull illustrated textbook-grade curriculum notes covering cardiovascular hemodynamics, pulmonary gas exchange, renal nephron countercurrent multiplier, and action potential neurophysiology.'
+  },
+  {
+    id: 'res-paid-2',
+    title: 'Biochemistry & Enzymatic Catalysis Masterclass Video Lecture',
+    type: 'Video',
+    subject: 'Chemistry',
+    courseId: 'course-neet-ug',
+    uploaderId: 'u-faculty-1',
+    uploaderName: 'Dr. Sarah Jenkins',
+    date: '2026-02-14',
+    size: '85.0 MB',
+    status: 'published',
+    examCategory: 'NEET',
+    fileName: 'Biochemistry_Enzyme_Kinetics_Masterclass.mp4',
+    storagePath: '/resources/biochem-video.mp4',
+    batch: 'All',
+    isPaid: true,
+    accessTier: 'paid',
+    readingContent: '# Biochemistry Masterclass Video Lecture (Paid / Premium)\n\nIn-depth video analysis: Michaelis-Menten constant (Km), maximum velocity (Vmax), Lineweaver-Burk double reciprocal plots, and competitive vs non-competitive inhibition.'
+  }
+];
+
 export function isResourceFree(resource?: Partial<Resource> | string | null): boolean {
   if (!resource) return false;
   if (typeof resource === 'string') {
@@ -360,11 +478,10 @@ export function isResourceFree(resource?: Partial<Resource> | string | null): bo
       typeLower.includes('q.paper')
     );
   }
-  if (typeof resource.isPaid === 'boolean') {
-    return !resource.isPaid;
-  }
-  if (resource.accessTier === 'free') return true;
-  if (resource.accessTier === 'paid') return false;
+  // Explicit tier chosen by Admin, Faculty or Consultant takes absolute priority
+  if (resource.accessTier === 'free' || resource.isPaid === false) return true;
+  if (resource.accessTier === 'paid' || resource.isPaid === true) return false;
+
   const typeLower = String(resource.type || '').toLowerCase();
   return (
     typeLower.includes('test series') ||
@@ -378,11 +495,41 @@ export function canUserAccessResource(user?: Partial<User> | null, resource?: Pa
   if (!user) return false;
   if (user.role === 'admin' || user.role === 'faculty' || user.role === 'consultant') return true;
   if (isResourceFree(resource)) return true;
-  return Boolean(user.isPaid);
+  // Paid Tier resource: accessible ONLY if admin granted resourcesPaid AND student has taken a batch / paid
+  const hasPaidPermission = hasResourceAccess(user as any, 'resourcesPaid');
+  const hasBatch = Boolean(user.batch && user.batch !== 'None' && user.batch !== '') || Boolean(user.isPaid);
+  return hasPaidPermission && hasBatch;
 }
 
-// Cohort batches start empty on deployment; Admin creates batches dynamically (supports cohorts like 'Batch 1 (Dec)', 'Batch 2 (May/June)', etc.)
-export const DEFAULT_COHORT_BATCHES: CohortBatch[] = [];
+// Cohort batches configured for medical aspirants (supports cohorts like 'Batch 1 (Dec)', 'Batch 2 (May/June)')
+export const DEFAULT_COHORT_BATCHES: CohortBatch[] = [
+  {
+    id: 'batch-dec-2026',
+    name: 'Batch 1 (Dec)',
+    session: 'Winter 2026',
+    season: 'Winter Cohort',
+    badge: 'Active Cohort',
+    color: 'teal',
+    tag: 'Batch 1 (Dec)',
+    targetCourse: 'NEET & IMAT Aspirants',
+    description: 'Intensive Winter Cohort covering entire NEET & IMAT syllabus with live masterclasses, PYQs & mentorship.',
+    maxStudents: 50,
+    fee: 299,
+  },
+  {
+    id: 'batch-may-2027',
+    name: 'Batch 2 (May/June)',
+    session: 'Summer 2027',
+    season: 'Summer Cohort',
+    badge: 'Active Cohort',
+    color: 'indigo',
+    tag: 'Batch 2 (May/June)',
+    targetCourse: 'NEET & IMAT Aspirants',
+    description: 'Comprehensive Summer Revision Cohort with clinical case studies, full-length test series & DPPs.',
+    maxStudents: 50,
+    fee: 349,
+  },
+];
 
 interface DataContextType {
   // Users (Admin Only Management)
@@ -815,8 +962,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const [resources, setResources] = useState<Resource[]>(() => {
     const stored = loadFromStorage<Resource[]>('sim_resources', []);
+    const initialPool = stored && stored.length > 0 ? stored : DEFAULT_RESOURCES;
+    // Guarantee that free resources (Test series & PYQs) are always present for all students
+    const hasFree = initialPool.some(r => isResourceFree(r));
+    const combined = hasFree ? initialPool : [...initialPool, ...DEFAULT_RESOURCES.filter(r => isResourceFree(r))];
     const deduplicated: Resource[] = [];
-    for (const r of stored) {
+    for (const r of combined) {
       const rTitle = (r.title || '').trim().toLowerCase();
       const rFile = (r.fileName || r.storagePath || '').replace(/^.*[\\\/]/, '').replace(/^\d+_/, '').trim().toLowerCase();
       const match = deduplicated.find(d => {
@@ -899,7 +1050,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const stored = localStorage.getItem('sim_cohort_batches');
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
       const legacyAdmin = localStorage.getItem('sim_admin_batches');
       if (legacyAdmin) {
@@ -922,7 +1073,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       console.error('Error loading cohort batches:', e);
     }
-    return [];
+    return DEFAULT_COHORT_BATCHES;
   });
 
   const addCohortBatch = (batch: { name: string; session: string; season?: string; targetCourse?: string; description?: string; maxStudents?: number; fee?: number }) => {
@@ -1088,11 +1239,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteCoupon = (id: string) => {
+    const target = coupons.find(c => c.id === id);
     setCoupons(prev => {
       const next = prev.filter(c => c.id !== id);
       saveToStorage('sim_coupons', next);
       return next;
     });
+    addAuditLog({ action: 'Coupon Removed', userId: 'admin', userName: 'Administrator', details: `Removed coupon code: ${target?.code || id}` });
   };
 
   const applyBatchRegistration = ({
@@ -1455,13 +1608,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const updateUser = (id: string, data: Partial<User>, actorRole?: string, actorEmail?: string) => {
-    if (actorRole && actorRole !== 'admin') {
-      console.warn('[DataContext] Permission Denied: ONLY Admin can update users.');
+    const existingTarget = users.find(u => u.id === id);
+    const isSelfUpdate = Boolean(
+      existingTarget && (
+        existingTarget.id === id ||
+        (actorEmail && existingTarget.email?.toLowerCase() === actorEmail.toLowerCase())
+      )
+    );
+    if (actorRole && actorRole !== 'admin' && !isSelfUpdate) {
+      console.warn('[DataContext] Permission Denied: ONLY Admin or Account Owner can update user profile.');
       return;
     }
-    const existingTarget = users.find(u => u.id === id);
+    // Prevent non-admin users from escalating their role or permissions
+    const sanitizedData = (actorRole && actorRole !== 'admin' && isSelfUpdate)
+      ? {
+          name: data.name !== undefined ? data.name : existingTarget?.name,
+          phone: data.phone !== undefined ? data.phone : existingTarget?.phone,
+          whatsapp: data.whatsapp !== undefined ? data.whatsapp : existingTarget?.whatsapp,
+          city: data.city !== undefined ? data.city : existingTarget?.city,
+          country: data.country !== undefined ? data.country : existingTarget?.country,
+          address: data.address !== undefined ? data.address : existingTarget?.address,
+          emergencyContact: data.emergencyContact !== undefined ? data.emergencyContact : existingTarget?.emergencyContact,
+          avatar: data.avatar !== undefined ? data.avatar : existingTarget?.avatar,
+          email: data.email !== undefined ? data.email : existingTarget?.email,
+        }
+      : data;
+
     if (existingTarget) {
-      const updated = computeUpdatedUser(existingTarget, data);
+      const updated = computeUpdatedUser(existingTarget, sanitizedData);
       updateBackendUserAccess(
         id,
         {
@@ -1476,7 +1650,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         { adminEmail: actorEmail }
       ).catch(() => {});
     }
-    setUsers(prev => prev.map(u => (u.id === id ? computeUpdatedUser(u, data) : u)));
+    setUsers(prev => prev.map(u => (u.id === id ? computeUpdatedUser(u, sanitizedData) : u)));
   };
 
   const removeUserFromState = (predicate: (u: User) => boolean) => {
@@ -1647,14 +1821,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return;
     }
     const resourceId = resource.id || generateId();
-    const isFreeType = isResourceFree(resource);
+    const isExplicitFree = resource.accessTier === 'free' || resource.isPaid === false;
+    const isExplicitPaid = resource.accessTier === 'paid' || resource.isPaid === true;
+    const isFree = isExplicitFree ? true : (isExplicitPaid ? false : isResourceFree(resource));
     const newResource: Resource = {
       ...resource,
       id: resourceId,
       date: new Date().toISOString().split('T')[0],
       batch: resource.batch || 'All',
-      isPaid: typeof resource.isPaid === 'boolean' ? resource.isPaid : !isFreeType,
-      accessTier: typeof resource.isPaid === 'boolean' ? (resource.isPaid ? 'paid' : 'free') : (isFreeType ? 'free' : 'paid'),
+      isPaid: !isFree,
+      accessTier: isFree ? 'free' : 'paid',
     };
     setResources(prev => {
       const rTitle = (newResource.title || '').trim().toLowerCase();
@@ -1668,7 +1844,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
       if (existingIdx !== -1) {
         const copy = [...prev];
-        copy[existingIdx] = { ...copy[existingIdx], ...newResource };
+        copy[existingIdx] = { ...copy[existingIdx], ...newResource, isPaid: newResource.isPaid, accessTier: newResource.accessTier };
         return copy;
       }
       return [newResource, ...prev];
@@ -1691,11 +1867,40 @@ export function DataProvider({ children }: { children: ReactNode }) {
       console.warn('[DataContext] Security: ONLY Admin, Faculty and Consultant can update resources.');
       return;
     }
-    setResources(prev => prev.map(r => r.id === id ? {
-      ...r,
-      ...data,
-      ...(typeof data.isPaid === 'boolean' ? { isPaid: data.isPaid, accessTier: data.isPaid ? 'paid' : 'free' } : {})
-    } : r));
+    const resolvedIsPaid = typeof data.isPaid === 'boolean'
+      ? data.isPaid
+      : (data.accessTier ? data.accessTier === 'paid' : undefined);
+    const resolvedAccessTier = data.accessTier || (typeof resolvedIsPaid === 'boolean' ? (resolvedIsPaid ? 'paid' : 'free') : undefined);
+
+    setResources(prev => {
+      const exists = prev.some(r => r.id === id);
+      if (exists) {
+        return prev.map(r => r.id === id ? {
+          ...r,
+          ...data,
+          ...(typeof resolvedIsPaid === 'boolean' ? { isPaid: resolvedIsPaid, accessTier: resolvedAccessTier } : {})
+        } : r);
+      }
+      const newRes: Resource = {
+        ...data,
+        id,
+        title: data.title || 'Resource Document',
+        type: data.type || 'PDF',
+        subject: data.subject || 'General',
+        courseId: data.courseId || '',
+        examCategory: data.examCategory || 'NEET',
+        fileName: data.fileName || 'document.pdf',
+        uploaderId: data.uploaderId || 'admin',
+        uploaderName: data.uploaderName || 'Administrator',
+        date: data.date || new Date().toISOString().split('T')[0],
+        size: data.size || '1.0 MB',
+        status: data.status || 'published',
+        batch: data.batch || 'All',
+        isPaid: typeof resolvedIsPaid === 'boolean' ? resolvedIsPaid : false,
+        accessTier: resolvedAccessTier || (resolvedIsPaid ? 'paid' : 'free'),
+      };
+      return [newRes, ...prev];
+    });
     addAuditLog({ action: 'Resource Updated', userId: 'admin', userName: 'Administrator', details: `Updated resource ${id}` });
   };
 
