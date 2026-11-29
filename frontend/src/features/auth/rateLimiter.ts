@@ -17,6 +17,7 @@ export type RateLimitScope =
   | 'approval:status_check'
   | 'ai:mcq_generate'
   | 'ai:chatbot'
+  | 'ai:gemini_studio'
   | 'community:post'
   | 'community:reply'
   | 'content:upload_resource'
@@ -134,6 +135,13 @@ export const ROLE_RATE_LIMIT_POLICIES: Record<RateLimitScope, Record<RateLimitRo
     consultant: { maxRequests: 15, windowMs: MINUTE, minIntervalMs: 1_000, label: '15 prompts / min' },
     faculty: { maxRequests: 20, windowMs: MINUTE, minIntervalMs: 500, label: '20 prompts / min' },
     admin: { maxRequests: 30, windowMs: MINUTE, label: '30 prompts / min' },
+  },
+  'ai:gemini_studio': {
+    guest: { maxRequests: 0, windowMs: MINUTE, label: 'Sign in required' },
+    consultant: { maxRequests: 0, windowMs: MINUTE, label: 'Academic roles only' },
+    student: { maxRequests: 6, windowMs: MINUTE, minIntervalMs: 2_000, label: '6 analyses / min' },
+    faculty: { maxRequests: 12, windowMs: MINUTE, minIntervalMs: 1_500, label: '12 analyses / min' },
+    admin: { maxRequests: 20, windowMs: MINUTE, minIntervalMs: 1_000, label: '20 analyses / min' },
   },
   'community:post': {
     guest: { maxRequests: 0, windowMs: MINUTE, label: 'Sign in required' },
