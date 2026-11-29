@@ -212,26 +212,6 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
           </div>
         )}
 
-        {/* Gemini Multimodal Study Studio CTA */}
-        <div
-          onClick={() => onNavigate('gemini-studio')}
-          className="rounded-2xl p-3.5 bg-gradient-to-r from-[#0f2b46] via-slate-900 to-teal-900 text-white cursor-pointer shadow-md flex items-center justify-between hover:shadow-lg transition active:scale-[0.99] border border-teal-400/30"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-teal-400/20 flex items-center justify-center text-teal-200 text-lg shadow-2xs border border-teal-400/30">
-              <i className="fas fa-microscope" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="badge bg-teal-400 text-teal-950 text-[9px] font-black py-0 px-1.5">GEMINI 4</span>
-                <p className="text-xs font-bold text-white">Multimodal Study &amp; Audio Studio</p>
-              </div>
-              <p className="text-[10px] text-teal-100 mt-0.5">Analyze diagrams/PDFs → publish MCQs &amp; Gemini 3.8 TTS briefs</p>
-            </div>
-          </div>
-          <i className="fas fa-chevron-right text-xs text-teal-200" />
-        </div>
-
         {/* Pending User Approval Requests Alert */}
         {pendingUsers.length > 0 && (
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
@@ -252,7 +232,7 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
               <button
                 type="button"
                 onClick={() => {
-                  try { sessionStorage.setItem('admin_users_filter', 'Pending'); } catch {}
+                  try { sessionStorage.setItem('admin_users_filter', 'Pending'); } catch { }
                   onNavigate('users');
                 }}
                 className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-[11px] font-bold transition shrink-0 shadow-2xs"
@@ -295,8 +275,8 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
                 key={b}
                 onClick={() => setSelectedBatchFilter(b)}
                 className={`flex-1 py-1 px-2.5 rounded-lg text-[10px] font-bold transition whitespace-nowrap ${selectedBatchFilter === b
-                    ? 'bg-white text-teal-700 shadow-2xs'
-                    : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white text-teal-700 shadow-2xs'
+                  : 'text-gray-500 hover:text-gray-700'
                   }`}
               >
                 {b === 'All' ? 'All Batches' : b}
@@ -530,11 +510,10 @@ export function AddUser({ onBack }: { onBack: () => void }) {
                 <button
                   type="button"
                   onClick={() => setFormData(p => ({ ...p, status: p.status === 'active' ? 'pending' : 'active' }))}
-                  className={`text-[10px] px-2.5 py-1 rounded-full font-bold ${
-                    formData.status === 'active'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-100 text-amber-800 border border-amber-300'
-                  }`}
+                  className={`text-[10px] px-2.5 py-1 rounded-full font-bold ${formData.status === 'active'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-amber-100 text-amber-800 border border-amber-300'
+                    }`}
                 >
                   {formData.status === 'active' ? 'Allowed Immediately' : 'Pending Approval'}
                 </button>
@@ -544,11 +523,10 @@ export function AddUser({ onBack }: { onBack: () => void }) {
                   {RESOURCE_ACCESS_MODULES.map((mod) => (
                     <label
                       key={mod.key}
-                      className={`flex items-center gap-2 p-2 rounded-xl border text-[11px] font-semibold cursor-pointer ${
-                        accessPerms[mod.key]
-                          ? 'bg-teal-50 border-teal-300 text-teal-900'
-                          : 'bg-white border-gray-200 text-gray-500'
-                      }`}
+                      className={`flex items-center gap-2 p-2 rounded-xl border text-[11px] font-semibold cursor-pointer ${accessPerms[mod.key]
+                        ? 'bg-teal-50 border-teal-300 text-teal-900'
+                        : 'bg-white border-gray-200 text-gray-500'
+                        }`}
                     >
                       <input
                         type="checkbox"
@@ -585,7 +563,7 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
         sessionStorage.removeItem('admin_users_filter');
         return initial;
       }
-    } catch {}
+    } catch { }
     return 'All';
   });
   const [search, setSearch] = useState('');
@@ -601,7 +579,7 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
   const [isResetActionLoading, setIsResetActionLoading] = useState(false);
 
   React.useEffect(() => {
-    refreshUsersFromBackend().catch(() => {});
+    refreshUsersFromBackend().catch(() => { });
   }, [refreshUsersFromBackend]);
 
   const pendingCount = users.filter(u => u.status === 'pending').length;
@@ -785,7 +763,7 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
       if (res.ok && res.data?.resetCode) {
         setIssuedResetCode(res.data.resetCode);
         setResetActionNote('Share this 1-time code (valid 2 min) so the user can set a new password on Login -> Forgot Password -> Use Reset Code.');
-        refreshUsersFromBackend().catch(() => {});
+        refreshUsersFromBackend().catch(() => { });
       } else {
         setResetActionNote(
           res.networkError
@@ -815,7 +793,7 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
       setAdminTempPassword('');
       if (res.ok || res.networkError) {
         setResetActionNote(`Password updated for ${accessModalUser.name}. Share it securely with them.`);
-        refreshUsersFromBackend().catch(() => {});
+        refreshUsersFromBackend().catch(() => { });
       } else {
         setResetActionNote(res.error || 'Password update saved locally only.');
       }
@@ -931,15 +909,14 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
             <button
               key={r}
               onClick={() => setFilter(r)}
-              className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1 ${
-                filter === r
-                  ? r === 'Pending'
-                    ? 'bg-amber-500 text-white shadow-xs'
-                    : 'bg-teal-600 text-white shadow-xs'
-                  : r === 'Pending' && pendingCount > 0
-                    ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+              className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1 ${filter === r
+                ? r === 'Pending'
+                  ? 'bg-amber-500 text-white shadow-xs'
+                  : 'bg-teal-600 text-white shadow-xs'
+                : r === 'Pending' && pendingCount > 0
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
             >
               <span>{r}</span>
               {r === 'Pending' && pendingCount > 0 && (
@@ -963,15 +940,14 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
             return (
               <div key={u.id} className={`card p-3 mb-0 border transition space-y-2 ${u.status === 'pending' ? 'border-amber-300 bg-amber-50/30' : 'border-gray-100 hover:border-teal-200'}`}>
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm flex-shrink-0 ${
-                    u.role === 'student'
-                      ? 'bg-teal-100 text-teal-800'
-                      : u.role === 'faculty'
-                        ? 'bg-blue-100 text-blue-800'
-                        : u.role === 'consultant'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-purple-100 text-purple-800'
-                  }`}>
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm flex-shrink-0 ${u.role === 'student'
+                    ? 'bg-teal-100 text-teal-800'
+                    : u.role === 'faculty'
+                      ? 'bg-blue-100 text-blue-800'
+                      : u.role === 'consultant'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-purple-100 text-purple-800'
+                    }`}>
                     {u.avatar || '👤'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -988,15 +964,14 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                       {u.email} {u.phone ? `• ${u.phone}` : ''}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className={`badge text-[9px] py-0 px-1.5 ${
-                        u.role === 'student'
-                          ? 'badge-teal'
-                          : u.role === 'faculty'
-                            ? 'badge-navy'
-                            : u.role === 'consultant'
-                              ? 'badge-orange'
-                              : 'badge-green'
-                      }`}>
+                      <span className={`badge text-[9px] py-0 px-1.5 ${u.role === 'student'
+                        ? 'badge-teal'
+                        : u.role === 'faculty'
+                          ? 'badge-navy'
+                          : u.role === 'consultant'
+                            ? 'badge-orange'
+                            : 'badge-green'
+                        }`}>
                         {u.role}
                       </span>
                       {u.role === 'student' && (
@@ -1010,20 +985,18 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                           </span>
                         )
                       )}
-                      <span className={`text-[10px] font-semibold flex items-center gap-1 ${
-                        u.status === 'active'
-                          ? 'text-emerald-600'
+                      <span className={`text-[10px] font-semibold flex items-center gap-1 ${u.status === 'active'
+                        ? 'text-emerald-600'
+                        : u.status === 'pending'
+                          ? 'text-amber-600'
+                          : 'text-red-500'
+                        }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${u.status === 'active'
+                          ? 'bg-emerald-500'
                           : u.status === 'pending'
-                            ? 'text-amber-600'
-                            : 'text-red-500'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${
-                          u.status === 'active'
-                            ? 'bg-emerald-500'
-                            : u.status === 'pending'
-                              ? 'bg-amber-500 animate-pulse'
-                              : 'bg-red-500'
-                        }`} />
+                            ? 'bg-amber-500 animate-pulse'
+                            : 'bg-red-500'
+                          }`} />
                         {u.status === 'pending' ? 'Pending Approval' : u.status === 'active' ? 'Allowed' : 'Suspended'}
                       </span>
                     </div>
@@ -1042,16 +1015,15 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                           <button
                             type="button"
                             onClick={() => openAccessModal(u)}
-                          className={`text-[10px] px-2 py-1 rounded font-bold transition flex items-center gap-1 ${
-                            u.status === 'pending'
+                            className={`text-[10px] px-2 py-1 rounded font-bold transition flex items-center gap-1 ${u.status === 'pending'
                               ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
                               : 'bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200'
-                          }`}
-                          title="Allow user and choose allowed resources"
-                        >
-                          <i className={`fas ${u.status === 'pending' ? 'fa-check-circle' : 'fa-key'} text-[8px]`} />
-                          <span>{u.status === 'pending' ? 'Allow User' : 'Access'}</span>
-                        </button>
+                              }`}
+                            title="Allow user and choose allowed resources"
+                          >
+                            <i className={`fas ${u.status === 'pending' ? 'fa-check-circle' : 'fa-key'} text-[8px]`} />
+                            <span>{u.status === 'pending' ? 'Allow User' : 'Access'}</span>
+                          </button>
                         </>
                       )}
                       {u.id !== currentUser?.id && (
@@ -1071,11 +1043,10 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => toggleStatus(u.id)}
-                        className={`text-[10px] px-2 py-0.5 rounded font-medium transition ${
-                          u.status === 'active'
-                            ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
+                        className={`text-[10px] px-2 py-0.5 rounded font-medium transition ${u.status === 'active'
+                          ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
                       >
                         {u.status === 'active' ? 'Suspend' : 'Activate'}
                       </button>
@@ -1104,11 +1075,10 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                       RESOURCE_ACCESS_MODULES.map((m) => (
                         <span
                           key={m.key}
-                          className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold flex items-center gap-1 ${
-                            perms[m.key]
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
-                              : 'bg-gray-100 text-gray-400 line-through'
-                          }`}
+                          className={`text-[9px] px-1.5 py-0.5 rounded-md font-semibold flex items-center gap-1 ${perms[m.key]
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                            : 'bg-gray-100 text-gray-400 line-through'
+                            }`}
                         >
                           <i className={`fas ${perms[m.key] ? 'fa-check' : 'fa-ban'} text-[7px]`} />
                           <span>{m.shortLabel}</span>
@@ -1154,9 +1124,8 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                     key={st.id}
                     type="button"
                     onClick={() => setModalStatus(st.id)}
-                    className={`py-2 rounded-xl text-xs font-bold transition ${
-                      modalStatus === st.id ? st.color : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={`py-2 rounded-xl text-xs font-bold transition ${modalStatus === st.id ? st.color : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
                   >
                     {st.label}
                   </button>
@@ -1190,11 +1159,10 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                   <button
                     type="button"
                     onClick={() => setModalIsPaid(false)}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                      !modalIsPaid
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${!modalIsPaid
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
                   >
                     <i className="fas fa-gift text-xs" />
                     <span>Free Tier (Test Series & PYQ)</span>
@@ -1202,11 +1170,10 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                   <button
                     type="button"
                     onClick={() => setModalIsPaid(true)}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                      modalIsPaid
-                        ? 'bg-teal-600 text-white shadow-xs'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                    }`}
+                    className={`py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${modalIsPaid
+                      ? 'bg-teal-600 text-white shadow-xs'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
                   >
                     <i className="fas fa-lock text-xs" />
                     <span>Paid Tier (All Resources)</span>
@@ -1319,16 +1286,14 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                     return (
                       <label
                         key={mod.key}
-                        className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${
-                          enabled
-                            ? 'bg-teal-50/70 border-teal-300'
-                            : 'bg-gray-50 border-gray-200'
-                        }`}
+                        className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition ${enabled
+                          ? 'bg-teal-50/70 border-teal-300'
+                          : 'bg-gray-50 border-gray-200'
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 ${
-                            enabled ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'
-                          }`}>
+                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 ${enabled ? 'bg-teal-600 text-white' : 'bg-gray-200 text-gray-500'
+                            }`}>
                             <i className={`fas ${mod.icon}`} />
                           </div>
                           <div className="min-w-0">
@@ -1383,7 +1348,7 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                   </div>
                   <button
                     type="button"
-                    onClick={() => { try { navigator.clipboard?.writeText(issuedResetCode); } catch {} }}
+                    onClick={() => { try { navigator.clipboard?.writeText(issuedResetCode); } catch { } }}
                     className="px-2.5 py-1 bg-teal-600 text-white rounded-lg text-[10px] font-bold"
                   >
                     Copy
@@ -1472,49 +1437,49 @@ export function AdminUsers({ onBack, onNavigate }: { onBack: () => void; onNavig
                 studentDocuments
                   .filter((d) => docFilter === 'All' || d.status === docFilter)
                   .map((doc) => (
-                  <div key={doc.id} className="p-2.5 rounded-xl border border-gray-200 bg-gray-50 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-gray-800 truncate">{doc.title}</span>
-                      <span className={`badge text-[8px] py-0 px-1.5 ${doc.status === 'Verified' ? 'badge-green' : doc.status === 'Pending' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'badge-red'
-                        }`}>
-                        {doc.status}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-gray-500">
-                      Student: <span className="font-semibold text-gray-700">{doc.studentName}</span> • Category: {doc.category}
-                    </p>
-                    {doc.remarks && (
-                      <p className="text-[10px] text-teal-800 bg-teal-50/70 p-1 rounded">
-                        {doc.remarks}
+                    <div key={doc.id} className="p-2.5 rounded-xl border border-gray-200 bg-gray-50 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-gray-800 truncate">{doc.title}</span>
+                        <span className={`badge text-[8px] py-0 px-1.5 ${doc.status === 'Verified' ? 'badge-green' : doc.status === 'Pending' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'badge-red'
+                          }`}>
+                          {doc.status}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-gray-500">
+                        Student: <span className="font-semibold text-gray-700">{doc.studentName}</span> • Category: {doc.category}
                       </p>
-                    )}
-                    <div className="flex items-center gap-1.5 pt-1 border-t border-gray-100">
-                      {doc.status !== 'Verified' && (
-                        <button
-                          onClick={() => updateStudentDocument(doc.id, { status: 'Verified', remarks: 'Verified by Administrator' }, 'admin')}
-                          className="flex-1 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-semibold transition flex items-center justify-center gap-1"
-                        >
-                          <i className="fas fa-check" /> Verify
-                        </button>
+                      {doc.remarks && (
+                        <p className="text-[10px] text-teal-800 bg-teal-50/70 p-1 rounded">
+                          {doc.remarks}
+                        </p>
                       )}
-                      {doc.status !== 'Rejected' && (
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-gray-100">
+                        {doc.status !== 'Verified' && (
+                          <button
+                            onClick={() => updateStudentDocument(doc.id, { status: 'Verified', remarks: 'Verified by Administrator' }, 'admin')}
+                            className="flex-1 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-semibold transition flex items-center justify-center gap-1"
+                          >
+                            <i className="fas fa-check" /> Verify
+                          </button>
+                        )}
+                        {doc.status !== 'Rejected' && (
+                          <button
+                            onClick={() => updateStudentDocument(doc.id, { status: 'Rejected', remarks: 'Scan unclear, re-upload needed' }, 'admin')}
+                            className="flex-1 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-semibold transition flex items-center justify-center gap-1"
+                          >
+                            <i className="fas fa-times" /> Reject
+                          </button>
+                        )}
                         <button
-                          onClick={() => updateStudentDocument(doc.id, { status: 'Rejected', remarks: 'Scan unclear, re-upload needed' }, 'admin')}
-                          className="flex-1 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-semibold transition flex items-center justify-center gap-1"
+                          onClick={() => deleteStudentDocument(doc.id, 'admin')}
+                          className="w-6 h-6 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 flex items-center justify-center text-[10px]"
+                          title="Delete Document"
                         >
-                          <i className="fas fa-times" /> Reject
+                          <i className="fas fa-trash" />
                         </button>
-                      )}
-                      <button
-                        onClick={() => deleteStudentDocument(doc.id, 'admin')}
-                        className="w-6 h-6 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 flex items-center justify-center text-[10px]"
-                        title="Delete Document"
-                      >
-                        <i className="fas fa-trash" />
-                      </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))
               )}
             </div>
           </div>
@@ -1610,9 +1575,8 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={() => setActiveSection('batches')}
-          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-            activeSection === 'batches' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
-          }`}
+          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${activeSection === 'batches' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
           <i className="fas fa-layer-group text-xs" />
           <span>Academic Batches ({cohortBatches.length})</span>
@@ -1620,9 +1584,8 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
         <button
           type="button"
           onClick={() => setActiveSection('coupons')}
-          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-            activeSection === 'coupons' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
-          }`}
+          className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${activeSection === 'coupons' ? 'bg-white text-teal-800 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+            }`}
         >
           <i className="fas fa-ticket-alt text-xs" />
           <span>Coupons & Referrals ({coupons.length})</span>
@@ -1693,138 +1656,138 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
               </div>
             )}
 
-        {/* Batches Overview Cards */}
-        {cohortBatches.length === 0 ? (
-          <div className="card text-center py-8 space-y-3 border border-dashed border-gray-200">
-            <i className="fas fa-layer-group text-3xl text-gray-300" />
-            <div>
-              <p className="text-sm font-bold text-gray-700">No Academic Batches Yet</p>
-              <p className="text-xs text-gray-500 mt-1">Create your first cohort batch to start enrolling students.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowForm(true)}
-              className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
-            >
-              <i className="fas fa-plus" />
-              <span>Create First Batch</span>
-            </button>
-          </div>
-        ) : (
-        <div className="grid grid-cols-1 gap-3">
-          {cohortBatches.map((b) => {
-            const enrolled = (users || []).filter(u => u.role === 'student' && u.batch === b.name);
-            const color = b.color || (b.name.includes('1') ? 'teal' : b.name.includes('2') ? 'purple' : 'blue');
-            const badge = b.badge || (b.name.includes('1') ? 'Winter Session' : b.name.includes('2') ? 'Summer Session' : 'Active Cohort');
-
-            return (
-              <div
-                key={b.id}
-                className="card space-y-3 border border-gray-200 hover:border-teal-400/80 transition shadow-xs group"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-3">
-                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${color === 'teal' ? 'bg-teal-50 text-teal-600 border border-teal-200' : color === 'purple' ? 'bg-purple-50 text-purple-600 border border-purple-200' : 'bg-blue-50 text-blue-600 border border-blue-200'
-                      }`}>
-                      <i className="fas fa-layer-group text-lg" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-extrabold text-gray-900">{b.name}</h3>
-                        <span className={`badge text-[9px] font-bold py-0.5 px-2 rounded-full ${color === 'teal' ? 'bg-teal-600 text-white' : color === 'purple' ? 'bg-purple-600 text-white' : 'bg-blue-600 text-white'
-                          }`}>
-                          {badge}
-                        </span>
-                        <span className="badge bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-semibold py-0.5 px-2 flex items-center gap-1">
-                          <i className="fas fa-bullseye text-[9px]" /> Target: {b.targetCourse || 'NEET & IMAT Aspirants'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-0.5">{b.session}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingBatch(b);
-                        setEditBatchName(b.name);
-                        setEditBatchSession(b.session || '');
-                        setEditBatchTargetCourse(b.targetCourse || '');
-                        setEditBatchMaxStudents(b.maxStudents || 25);
-                        setEditBatchFee(b.fee || 299);
-                      }}
-                      className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition"
-                      title={`Edit batch ${b.name}`}
-                    >
-                      <i className="fas fa-edit text-xs" />
-                    </button>
-                    {/* Delete Batch Button for Admin */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(`Are you sure you want to delete "${b.name}"? This action cannot be undone.`)) {
-                          deleteCohortBatch(b.id, 'admin');
-                        }
-                      }}
-                      className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                      title={`Delete batch ${b.name}`}
-                    >
-                      <i className="fas fa-trash-alt text-xs" />
-                    </button>
-                  </div>
+            {/* Batches Overview Cards */}
+            {cohortBatches.length === 0 ? (
+              <div className="card text-center py-8 space-y-3 border border-dashed border-gray-200">
+                <i className="fas fa-layer-group text-3xl text-gray-300" />
+                <div>
+                  <p className="text-sm font-bold text-gray-700">No Academic Batches Yet</p>
+                  <p className="text-xs text-gray-500 mt-1">Create your first cohort batch to start enrolling students.</p>
                 </div>
-
-                {/* Batch Metrics & Student Avatars */}
-                {(() => {
-                  const maxCap = b.maxStudents || 25;
-                  const isBatchFull = enrolled.length >= maxCap;
-                  return (
-                    <div className="p-2.5 bg-slate-50 rounded-xl flex items-center justify-between border border-gray-100">
-                      <div className="flex items-center gap-2">
-                        <div className="flex -space-x-1.5 overflow-hidden">
-                          {enrolled.slice(0, 3).map((stu, sIdx) => (
-                            <div key={stu.id || sIdx} className="inline-block w-6 h-6 rounded-full ring-2 ring-white bg-teal-100 text-teal-800 text-[10px] font-bold flex items-center justify-center">
-                              {stu.avatar || stu.name.charAt(0)}
-                            </div>
-                          ))}
-                        </div>
-                        <span className="text-xs font-bold text-gray-800">
-                          {enrolled.length} / {maxCap} Students Joined
-                        </span>
-                        {isBatchFull && (
-                          <span className="badge bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-bold py-0.5 px-2 rounded-full">
-                            Batch Full
-                          </span>
-                        )}
-                      </div>
-
-                      <span className="text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-lg border border-teal-200">
-                        Fee: ${b.fee || 299} • 7 Core Subjects
-                      </span>
-                    </div>
-                  );
-                })()}
-
-                {/* Action button */}
                 <button
                   type="button"
-                  onClick={() => setSelectedBatchModal({ batch: b.name, deptName: `${b.name} Cohort`, subjects: CORE_CURRICULUM_SUBJECTS.map(s => s.name) })}
-                  className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs ${color === 'teal'
-                      ? 'bg-teal-600 hover:bg-teal-700 text-white'
-                      : color === 'purple'
-                        ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                        : 'bg-blue-600 hover:bg-blue-700 text-white'
-                    }`}
+                  onClick={() => setShowForm(true)}
+                  className="btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
                 >
-                  <i className="fas fa-users text-xs" />
-                  <span>Inspect Joined Students & Courses</span>
+                  <i className="fas fa-plus" />
+                  <span>Create First Batch</span>
                 </button>
               </div>
-            );
-          })}
-        </div>
-        )}
+            ) : (
+              <div className="grid grid-cols-1 gap-3">
+                {cohortBatches.map((b) => {
+                  const enrolled = (users || []).filter(u => u.role === 'student' && u.batch === b.name);
+                  const color = b.color || (b.name.includes('1') ? 'teal' : b.name.includes('2') ? 'purple' : 'blue');
+                  const badge = b.badge || (b.name.includes('1') ? 'Winter Session' : b.name.includes('2') ? 'Summer Session' : 'Active Cohort');
+
+                  return (
+                    <div
+                      key={b.id}
+                      className="card space-y-3 border border-gray-200 hover:border-teal-400/80 transition shadow-xs group"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start gap-3">
+                          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${color === 'teal' ? 'bg-teal-50 text-teal-600 border border-teal-200' : color === 'purple' ? 'bg-purple-50 text-purple-600 border border-purple-200' : 'bg-blue-50 text-blue-600 border border-blue-200'
+                            }`}>
+                            <i className="fas fa-layer-group text-lg" />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-sm font-extrabold text-gray-900">{b.name}</h3>
+                              <span className={`badge text-[9px] font-bold py-0.5 px-2 rounded-full ${color === 'teal' ? 'bg-teal-600 text-white' : color === 'purple' ? 'bg-purple-600 text-white' : 'bg-blue-600 text-white'
+                                }`}>
+                                {badge}
+                              </span>
+                              <span className="badge bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-semibold py-0.5 px-2 flex items-center gap-1">
+                                <i className="fas fa-bullseye text-[9px]" /> Target: {b.targetCourse || 'NEET & IMAT Aspirants'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-500 mt-0.5">{b.session}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBatch(b);
+                              setEditBatchName(b.name);
+                              setEditBatchSession(b.session || '');
+                              setEditBatchTargetCourse(b.targetCourse || '');
+                              setEditBatchMaxStudents(b.maxStudents || 25);
+                              setEditBatchFee(b.fee || 299);
+                            }}
+                            className="p-1.5 text-blue-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition"
+                            title={`Edit batch ${b.name}`}
+                          >
+                            <i className="fas fa-edit text-xs" />
+                          </button>
+                          {/* Delete Batch Button for Admin */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to delete "${b.name}"? This action cannot be undone.`)) {
+                                deleteCohortBatch(b.id, 'admin');
+                              }
+                            }}
+                            className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                            title={`Delete batch ${b.name}`}
+                          >
+                            <i className="fas fa-trash-alt text-xs" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Batch Metrics & Student Avatars */}
+                      {(() => {
+                        const maxCap = b.maxStudents || 25;
+                        const isBatchFull = enrolled.length >= maxCap;
+                        return (
+                          <div className="p-2.5 bg-slate-50 rounded-xl flex items-center justify-between border border-gray-100">
+                            <div className="flex items-center gap-2">
+                              <div className="flex -space-x-1.5 overflow-hidden">
+                                {enrolled.slice(0, 3).map((stu, sIdx) => (
+                                  <div key={stu.id || sIdx} className="inline-block w-6 h-6 rounded-full ring-2 ring-white bg-teal-100 text-teal-800 text-[10px] font-bold flex items-center justify-center">
+                                    {stu.avatar || stu.name.charAt(0)}
+                                  </div>
+                                ))}
+                              </div>
+                              <span className="text-xs font-bold text-gray-800">
+                                {enrolled.length} / {maxCap} Students Joined
+                              </span>
+                              {isBatchFull && (
+                                <span className="badge bg-rose-100 text-rose-700 border border-rose-200 text-[9px] font-bold py-0.5 px-2 rounded-full">
+                                  Batch Full
+                                </span>
+                              )}
+                            </div>
+
+                            <span className="text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-lg border border-teal-200">
+                              Fee: ${b.fee || 299} • 7 Core Subjects
+                            </span>
+                          </div>
+                        );
+                      })()}
+
+                      {/* Action button */}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBatchModal({ batch: b.name, deptName: `${b.name} Cohort`, subjects: CORE_CURRICULUM_SUBJECTS.map(s => s.name) })}
+                        className={`w-full py-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs ${color === 'teal'
+                          ? 'bg-teal-600 hover:bg-teal-700 text-white'
+                          : color === 'purple'
+                            ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white'
+                          }`}
+                      >
+                        <i className="fas fa-users text-xs" />
+                        <span>Inspect Joined Students & Courses</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </>
         ) : (
           /* Coupons and Referral Management View */
@@ -1862,9 +1825,8 @@ export function AdminDepartments({ onBack }: { onBack: () => void }) {
                       <button
                         type="button"
                         onClick={() => updateCoupon(c.id, { active: !c.active })}
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${
-                          c.active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                        }`}
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded transition ${c.active ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
                       >
                         {c.active ? 'Disable' : 'Enable'}
                       </button>
@@ -2505,11 +2467,10 @@ export function AdminCoupons({
               <button
                 key={f.id}
                 onClick={() => setFilterType(f.id as any)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition cursor-pointer ${
-                  filterType === f.id
-                    ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition cursor-pointer ${filterType === f.id
+                  ? 'bg-teal-700 text-white shadow-2xs'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
               >
                 {f.label}
               </button>
@@ -2575,9 +2536,8 @@ export function AdminCoupons({
                       <i className={`fas ${copiedCode === coupon.code ? 'fa-check text-emerald-600' : 'fa-copy'}`} />
                     </button>
                     <span
-                      className={`badge text-[9px] font-bold ${
-                        coupon.active ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-200'
-                      }`}
+                      className={`badge text-[9px] font-bold ${coupon.active ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-gray-100 text-gray-600 border-gray-200'
+                        }`}
                     >
                       {coupon.active ? 'Active' : 'Disabled'}
                     </span>
@@ -2588,11 +2548,10 @@ export function AdminCoupons({
                     <button
                       type="button"
                       onClick={() => updateCoupon(coupon.id, { active: !coupon.active })}
-                      className={`text-[10px] font-bold px-2 py-1 rounded-lg transition cursor-pointer ${
-                        coupon.active
-                          ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                      }`}
+                      className={`text-[10px] font-bold px-2 py-1 rounded-lg transition cursor-pointer ${coupon.active
+                        ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        }`}
                     >
                       {coupon.active ? 'Disable' : 'Enable'}
                     </button>
@@ -2739,11 +2698,10 @@ export function AdminCoupons({
                 <button
                   type="button"
                   onClick={() => setNewDiscountType('percentage')}
-                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    newDiscountType === 'percentage'
-                      ? 'bg-teal-700 text-white shadow-2xs'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${newDiscountType === 'percentage'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
                 >
                   <i className="fas fa-percent text-[10px]" />
                   <span>Percentage (%)</span>
@@ -2751,11 +2709,10 @@ export function AdminCoupons({
                 <button
                   type="button"
                   onClick={() => setNewDiscountType('fixed')}
-                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    newDiscountType === 'fixed'
-                      ? 'bg-teal-700 text-white shadow-2xs'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${newDiscountType === 'fixed'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
                 >
                   <i className="fas fa-dollar-sign text-[10px]" />
                   <span>Fixed ($)</span>
@@ -2845,11 +2802,10 @@ export function AdminCoupons({
                 <button
                   type="button"
                   onClick={() => setEditDiscountType('percentage')}
-                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    editDiscountType === 'percentage'
-                      ? 'bg-teal-700 text-white shadow-2xs'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${editDiscountType === 'percentage'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
                 >
                   <i className="fas fa-percent text-[10px]" />
                   <span>Percentage (%)</span>
@@ -2857,11 +2813,10 @@ export function AdminCoupons({
                 <button
                   type="button"
                   onClick={() => setEditDiscountType('fixed')}
-                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                    editDiscountType === 'fixed'
-                      ? 'bg-teal-700 text-white shadow-2xs'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
+                  className={`py-1.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${editDiscountType === 'fixed'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
                 >
                   <i className="fas fa-dollar-sign text-[10px]" />
                   <span>Fixed ($)</span>
@@ -3094,8 +3049,8 @@ export function AdminCourses({ onBack, onNavigate }: { onBack: () => void; onNav
                   type="button"
                   onClick={() => handleSelectSubject(sub.id)}
                   className={`px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs ${isActive
-                      ? 'bg-teal-600 text-white shadow-xs ring-2 ring-teal-300 font-bold pr-14'
-                      : 'bg-white border border-gray-200 text-gray-800 hover:bg-teal-50 hover:text-teal-700 font-bold'
+                    ? 'bg-teal-600 text-white shadow-xs ring-2 ring-teal-300 font-bold pr-14'
+                    : 'bg-white border border-gray-200 text-gray-800 hover:bg-teal-50 hover:text-teal-700 font-bold'
                     }`}
                 >
                   <i className={`fas ${sub.icon} text-xs`} />
@@ -3424,8 +3379,8 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
                   className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-teal-50 transition"
                 >
                   <i className={`fas ${r.type === 'Video' ? 'fa-play text-blue-500' :
-                      r.type === 'PDF' ? 'fa-file-pdf text-red-500' :
-                        r.type === 'Notes' ? 'fa-sticky-note text-yellow-500' : 'fa-file-alt text-teal-600'
+                    r.type === 'PDF' ? 'fa-file-pdf text-red-500' :
+                      r.type === 'Notes' ? 'fa-sticky-note text-yellow-500' : 'fa-file-alt text-teal-600'
                     } text-base`} />
                 </div>
 
@@ -3472,8 +3427,8 @@ export function AdminResources({ onBack, onNavigate }: { onBack: () => void; onN
                   <button
                     onClick={() => handleTogglePublish(r.id, r.status)}
                     className={`px-1.5 py-1 rounded-lg text-[10px] font-semibold transition ${r.status === 'published'
-                        ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
-                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
+                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
                       }`}
                     title={r.status === 'published' ? 'Move to Draft' : 'Approve & Publish'}
                   >
@@ -4093,8 +4048,8 @@ export function AdminCommunity({ onBack }: { onBack: () => void }) {
                     <div
                       key={rep.id}
                       className={`p-2.5 rounded-xl text-xs space-y-1.5 transition ${isSubReply
-                          ? 'bg-emerald-50/50 border border-emerald-200/60 ml-2.5'
-                          : 'bg-slate-50 border border-slate-100'
+                        ? 'bg-emerald-50/50 border border-emerald-200/60 ml-2.5'
+                        : 'bg-slate-50 border border-slate-100'
                         }`}
                     >
                       <div className="flex items-center justify-between">
