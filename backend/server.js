@@ -18,7 +18,6 @@ const app = express();
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "2mb" }));
 
 const allowedOrigins = new Set(
     [
@@ -60,10 +59,15 @@ app.get("/api/health", (_req, res) => {
 });
 
 const aiRoutes = require("./route/aiRoutes");
+const geminiRoutes = require("./route/geminiRoutes");
 const userAccessRoutes = require("./route/userAccessRoutes");
 
-app.use("/api/ai", aiRoutes);
-app.use("/api/users", userAccessRoutes);
+const jsonStandardParser = express.json({ limit: "2mb" });
+const jsonMultimodalParser = express.json({ limit: "15mb" });
+
+app.use("/api/gemini", jsonMultimodalParser, geminiRoutes);
+app.use("/api/ai", jsonStandardParser, aiRoutes);
+app.use("/api/users", jsonStandardParser, userAccessRoutes);
 
 // Return JSON 404 for unmatched /api routes rather than falling back to HTML
 app.use("/api", (_req, res) => {

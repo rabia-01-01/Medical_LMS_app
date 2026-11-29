@@ -37,6 +37,7 @@ export type PermissionCapability =
   | 'submissions:view'
   | 'ai:mcq_generate'
   | 'ai:chatbot'
+  | 'ai:gemini_studio'
   | 'announcements:view'
   | 'announcements:publish'
   | 'calendar:manage'
@@ -136,6 +137,7 @@ export const ROLE_CAPABILITIES: Record<AppUserRole, ReadonlySet<PermissionCapabi
     'submissions:view',
     'ai:mcq_generate',
     'ai:chatbot',
+    'ai:gemini_studio',
     'announcements:view',
     'announcements:publish',
     'calendar:manage',
@@ -163,6 +165,7 @@ export const ROLE_CAPABILITIES: Record<AppUserRole, ReadonlySet<PermissionCapabi
     'quizzes:manage',
     'submissions:view',
     'ai:mcq_generate',
+    'ai:gemini_studio',
     'announcements:view',
     'announcements:publish',
     'calendar:manage',
@@ -181,6 +184,7 @@ export const ROLE_CAPABILITIES: Record<AppUserRole, ReadonlySet<PermissionCapabi
     'quizzes:view',
     'quizzes:take',
     'ai:chatbot',
+    'ai:gemini_studio',
     'announcements:view',
     'notifications:view',
     'community:view',
@@ -260,6 +264,7 @@ export const SCREEN_RBAC_POLICIES: Record<string, ScreenRbacPolicy> = {
   'create-quiz': { allowedRoles: FACULTY_OR_ADMIN, module: 'quizzes', label: 'Create Assessment' },
   submissions: { allowedRoles: FACULTY_ONLY, module: 'quizzes', capability: 'submissions:view', label: 'Student Submissions' },
   'ai-mcq': { allowedRoles: FACULTY_OR_ADMIN, capability: 'ai:mcq_generate', label: 'AI MCQ Generator' },
+  'gemini-studio': { allowedRoles: ACADEMIC_ROLES, capability: 'ai:gemini_studio', label: 'Gemini Multimodal Study Studio' },
 
   // Communications & Alerts
   announcements: { allowedRoles: ACADEMIC_ROLES, module: 'announcements', capability: 'announcements:view', label: 'Announcements' },

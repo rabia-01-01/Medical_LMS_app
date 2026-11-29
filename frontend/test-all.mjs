@@ -25,6 +25,7 @@ const suites = [
   { name: 'Phase 9: UX Polish & Academic Calendar', script: 'test-phase9.mjs' },
   { name: 'Core Features & Specifications (29 Tests)', script: 'test-features.mjs' },
   { name: 'Backend AI Engine & Express API Routes', script: 'test-backend.mjs' },
+  { name: 'Gemini Multimodal Study Studio & TTS', script: 'test-gemini-studio.mjs' },
 ];
 
 console.log(`${colors.bold}${colors.blue}================================================================${colors.reset}`);
@@ -69,7 +70,7 @@ console.log(`  Total Duration:    ${totalDuration}s`);
 console.log(`${colors.bold}${colors.blue}================================================================${colors.reset}\n`);
 
 if (suitesFailed === 0) {
-  console.log(`${colors.bold}${colors.green}🎉 ALL 11 TEST SUITES PASSED FLAWLESSLY! 100% PRODUCTION READY.${colors.reset}\n`);
+  console.log(`${colors.bold}${colors.green}🎉 ALL ${suites.length} TEST SUITES PASSED FLAWLESSLY! 100% PRODUCTION READY.${colors.reset}\n`);
   process.exit(0);
 } else {
   console.log(`${colors.bold}${colors.red}❌ ${suitesFailed} test suite(s) failed. Check details above.${colors.reset}\n`);
