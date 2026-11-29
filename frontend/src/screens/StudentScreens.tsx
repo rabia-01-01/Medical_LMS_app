@@ -202,6 +202,33 @@ export function StudentHome({ onNavigate }: { onNavigate: (screen: string, data?
         </div>
         )}
 
+        {/* Gemini Multimodal Medical Study Studio CTA */}
+        {rbac.can('ai:gemini_studio') && (
+          <div
+            onClick={() => onNavigate('gemini-studio')}
+            data-feature="gemini-study-studio"
+            className="rounded-2xl p-3.5 bg-gradient-to-r from-[#0f2b46] via-teal-800 to-indigo-900 text-white cursor-pointer shadow-md flex items-center justify-between gap-3 hover:shadow-lg transition active:scale-[0.99] border border-teal-400/30"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-teal-400/20 border border-teal-300/30 flex items-center justify-center text-teal-200 text-base shrink-0">
+                <i className="fas fa-microscope" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="badge bg-teal-400 text-teal-950 text-[9px] font-black py-0 px-1.5">GEMINI AI</span>
+                  <p className="text-xs font-bold text-white truncate">Multimodal Study Studio</p>
+                </div>
+                <p className="text-[10px] text-teal-100/90 mt-0.5 truncate">
+                  Upload diagrams/PDFs → clinical pearls, 5-option MCQs &amp; audio briefs
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 rounded-xl text-[10px] font-bold shrink-0 flex items-center gap-1">
+              Open <i className="fas fa-chevron-right text-[8px]" />
+            </span>
+          </div>
+        )}
+
         {/* Study Abroad & Consular Admissions Dossier (Handwritten 8-Stage Checklist) */}
         {isOptedIn && myDossier ? (
           <>

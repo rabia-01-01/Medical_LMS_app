@@ -215,8 +215,57 @@ function useResourceUrl(resource: any) {
   return { resolvedUrl, loading };
 }
 
+// ==================== GEMINI CONTEXT HELPER ====================
+function buildGeminiContextFromResource(resource: any, extraText?: string | null) {
+  const mimeType = getProperMimeType(
+    resource?.fileName || resource?.file?.file_name,
+    resource?.type || resource?.resource_type,
+    resource?.mimeType || resource?.file?.mime_type
+  );
+
+  let attachment = null;
+  if (typeof resource?.fileData === 'string' && resource.fileData.length > 0 && resource.fileData.length < 13_000_000) {
+    const base64Clean = resource.fileData.includes(',')
+      ? resource.fileData.split(',').pop() || ''
+      : resource.fileData;
+    if (base64Clean && (mimeType.startsWith('image/') || mimeType === 'application/pdf')) {
+      attachment = {
+        fileName: resource.fileName || `${resource.title || 'resource'}.${mimeType.split('/')[1] || 'bin'}`,
+        mimeType,
+        dataBase64: base64Clean,
+        previewUrl: mimeType.startsWith('image/') ? resource.fileData : undefined,
+      };
+    }
+  }
+
+  const notes = [
+    resource?.title ? `Resource: ${resource.title}` : '',
+    resource?.description || '',
+    resource?.readingContent || '',
+    extraText || '',
+  ]
+    .filter((s) => typeof s === 'string' && s.trim())
+    .join('\n\n')
+    .slice(0, 6000);
+
+  return {
+    subject: resource?.subject || resource?.subjectName || 'Biology',
+    title: resource?.title,
+    notes: notes || `Analyze and quiz me on ${resource?.title || 'this medical study resource'}.`,
+    attachment,
+  };
+}
+
 // ==================== RESOURCE VIEWER ====================
-export function ResourceViewer({ onBack, resource }: { onBack: () => void; resource?: any }) {
+export function ResourceViewer({
+  onBack,
+  onNavigate,
+  resource,
+}: {
+  onBack: () => void;
+  onNavigate?: (screen: string, data?: any) => void;
+  resource?: any;
+}) {
   const { user } = useAuth();
   if (!hasResourceAccess(user, 'resources') && !hasResourceAccess(user, 'resourcesFree') && !hasResourceAccess(user, 'courses')) {
     return <AccessRestrictedScreen moduleName="Learning Resources" onBack={onBack} />;
@@ -272,15 +321,23 @@ export function ResourceViewer({ onBack, resource }: { onBack: () => void; resou
   const isText = !isOfficeDoc && (mime.startsWith('text/') || mime === 'application/json' || fileName.endsWith('.txt') || fileName.endsWith('.md') || fileName.endsWith('.json') || fileName.endsWith('.csv') || ((type === 'note' || type === 'notes') && (!fileName || !fileName.includes('.'))));
 
   if (isVideo) return <VideoPlayer onBack={onBack} resource={r} />;
-  if (isImage) return <ImageViewer onBack={onBack} resource={r} />;
-  if (isPDF) return <PDFViewer onBack={onBack} resource={r} />;
+  if (isImage) return <ImageViewer onBack={onBack} onNavigate={onNavigate} resource={r} />;
+  if (isPDF) return <PDFViewer onBack={onBack} onNavigate={onNavigate} resource={r} />;
   if (isOfficeDoc) return <FileViewer onBack={onBack} resource={r} />;
-  if (isText) return <TextViewer onBack={onBack} resource={r} />;
+  if (isText) return <TextViewer onBack={onBack} onNavigate={onNavigate} resource={r} />;
   return <FileViewer onBack={onBack} resource={r} />;
 }
 
 // ==================== PDF VIEWER ====================
-function PDFViewer({ onBack, resource }: { onBack: () => void; resource: any }) {
+function PDFViewer({
+  onBack,
+  onNavigate,
+  resource,
+}: {
+  onBack: () => void;
+  onNavigate?: (screen: string, data?: any) => void;
+  resource: any;
+}) {
   const { user, isViewingAs, viewingAsUser } = useAuth();
   const { updateResource } = useData();
   const displayUser = isViewingAs ? viewingAsUser : user;
@@ -537,6 +594,16 @@ function PDFViewer({ onBack, resource }: { onBack: () => void; resource: any }) 
                   <i className="fas fa-expand text-xs" />
                   <span>Fullscreen Reader</span>
                 </button>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('gemini-studio', buildGeminiContextFromResource(resource, readingContentState))}
+                    className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
+                  >
+                    <i className="fas fa-sparkles text-[11px]" />
+                    <span>Gemini Study</span>
+                  </button>
+                )}
                 {resolvedUrl && (
                   <button
                     type="button"
@@ -693,7 +760,15 @@ function PDFViewer({ onBack, resource }: { onBack: () => void; resource: any }) 
 }
 
 // ==================== TEXT / NOTES VIEWER ====================
-function TextViewer({ onBack, resource }: { onBack: () => void; resource: any }) {
+function TextViewer({
+  onBack,
+  onNavigate,
+  resource,
+}: {
+  onBack: () => void;
+  onNavigate?: (screen: string, data?: any) => void;
+  resource: any;
+}) {
   const { user } = useAuth();
   const isStudent = user?.role === 'student';
   const [copied, setCopied] = useState(false);
@@ -851,13 +926,24 @@ function TextViewer({ onBack, resource }: { onBack: () => void; resource: any })
                   Subject: <span className="font-semibold text-gray-700">{resource.subject || resource.subjectName}</span> • Uploaded by {resource.uploaderName || resource.creatorName} on {resource.date || resource.created_at?.split('T')[0]}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsFullscreen(true)}
-                className="btn-secondary text-xs px-2.5 py-1.5 flex items-center gap-1 shadow-2xs"
-              >
-                <i className="fas fa-expand text-teal-600 text-xs" /> Fullscreen
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('gemini-studio', buildGeminiContextFromResource(resource, textContent))}
+                    className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shadow-2xs transition"
+                  >
+                    <i className="fas fa-sparkles text-[10px]" /> Gemini Study
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(true)}
+                  className="btn-secondary text-xs px-2.5 py-1.5 flex items-center gap-1 shadow-2xs"
+                >
+                  <i className="fas fa-expand text-teal-600 text-xs" /> Fullscreen
+                </button>
+              </div>
             </div>
 
             {textContent ? (
@@ -950,7 +1036,15 @@ function TextViewer({ onBack, resource }: { onBack: () => void; resource: any })
 }
 
 // ==================== IMAGE VIEWER ====================
-function ImageViewer({ onBack, resource }: { onBack: () => void; resource: any }) {
+function ImageViewer({
+  onBack,
+  onNavigate,
+  resource,
+}: {
+  onBack: () => void;
+  onNavigate?: (screen: string, data?: any) => void;
+  resource: any;
+}) {
   const { user } = useAuth();
   const isStudent = user?.role === 'student';
   const watermarkText = `${user?.name || 'User'}`;
@@ -1054,6 +1148,15 @@ function ImageViewer({ onBack, resource }: { onBack: () => void; resource: any }
             <p className="text-[10px] text-gray-400">{resource.sizeFormatted || resource.size} • {resource.subject || resource.subjectName}</p>
           </div>
           <div className="flex items-center gap-3">
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => onNavigate('gemini-studio', buildGeminiContextFromResource(resource))}
+                className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition"
+              >
+                <i className="fas fa-sparkles text-[10px]" /> Analyze Diagram
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setIsFullscreen(true)}

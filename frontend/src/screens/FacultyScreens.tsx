@@ -138,6 +138,28 @@ export function FacultyDashboard({ onNavigate }: { onNavigate: (screen: string, 
           </button>
         </div>
 
+        {/* Gemini Multimodal Study & Diagram Quiz Studio */}
+        {rbac.can('ai:gemini_studio') && (
+          <div className="p-3.5 bg-gradient-to-r from-[#0f2b46] via-teal-900 to-indigo-950 text-white rounded-2xl flex items-center justify-between gap-3 shadow-sm border border-teal-500/30">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-teal-400/20 text-teal-200 flex items-center justify-center shrink-0 border border-teal-400/30">
+                <i className="fas fa-microscope text-base" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">Gemini Multimodal Study Studio</p>
+                <p className="text-[10px] text-teal-100/90 truncate">Convert diagrams &amp; PDFs into study guides, MCQs &amp; TTS audio</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('gemini-studio')}
+              className="px-3 py-1.5 bg-teal-400 hover:bg-teal-300 text-teal-950 rounded-xl text-xs font-bold transition shrink-0 shadow-xs"
+            >
+              Launch
+            </button>
+          </div>
+        )}
+
         {showAIMCQModal && (
           <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
             <div className="bg-white rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-4 flex flex-col shadow-2xl">

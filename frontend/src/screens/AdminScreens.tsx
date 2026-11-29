@@ -212,6 +212,26 @@ export function AdminDashboard({ onNavigate }: { onNavigate: (screen: string) =>
           </div>
         )}
 
+        {/* Gemini Multimodal Study Studio CTA */}
+        <div
+          onClick={() => onNavigate('gemini-studio')}
+          className="rounded-2xl p-3.5 bg-gradient-to-r from-[#0f2b46] via-slate-900 to-teal-900 text-white cursor-pointer shadow-md flex items-center justify-between hover:shadow-lg transition active:scale-[0.99] border border-teal-400/30"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-400/20 flex items-center justify-center text-teal-200 text-lg shadow-2xs border border-teal-400/30">
+              <i className="fas fa-microscope" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="badge bg-teal-400 text-teal-950 text-[9px] font-black py-0 px-1.5">GEMINI 4</span>
+                <p className="text-xs font-bold text-white">Multimodal Study &amp; Audio Studio</p>
+              </div>
+              <p className="text-[10px] text-teal-100 mt-0.5">Analyze diagrams/PDFs → publish MCQs &amp; Gemini 3.8 TTS briefs</p>
+            </div>
+          </div>
+          <i className="fas fa-chevron-right text-xs text-teal-200" />
+        </div>
+
         {/* Pending User Approval Requests Alert */}
         {pendingUsers.length > 0 && (
           <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl p-3.5 shadow-2xs space-y-2.5">

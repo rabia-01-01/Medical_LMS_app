@@ -20,6 +20,7 @@ import { ResourceViewer, CourseDetail } from './screens/ResourceScreens';
 import { FullscreenControl, DisplayMode } from './components/FullscreenControl';
 import { SecurityShield } from './components/SecurityShield';
 import { StudentAIChatbot } from './components/StudentAIChatbot';
+import { GeminiStudyStudio } from './components/GeminiStudyStudio';
 
 const SCREEN_PERMISSION_MAP = SCREEN_MODULE_MAP;
 
@@ -248,7 +249,8 @@ function AppContent() {
       case 'quiz-detail': return <QuizDetail onBack={handleBack} onNavigate={handleNavigate} quiz={screenData} />;
       case 'active-quiz': return <ActiveQuiz onBack={handleBack} onNavigate={handleNavigate} quiz={screenData} />;
       case 'quiz-results': return <QuizResults onBack={handleBack} onNavigate={handleNavigate} quizData={screenData} />;
-      case 'resource-view': return <ResourceViewer onBack={handleBack} resource={screenData} />;
+      case 'resource-view': return <ResourceViewer onBack={handleBack} onNavigate={handleNavigate} resource={screenData} />;
+      case 'gemini-studio': return <GeminiStudyStudio onBack={handleBack} onNavigate={handleNavigate} initialContext={screenData?.notes || screenData?.attachment ? screenData : null} />;
       case 'course-detail': return <CourseDetail onBack={handleBack} course={screenData} onNavigate={handleNavigate} />;
       case 'about': return <AboutScreen onBack={handleBack} />;
       case 'help': return <HelpScreen onBack={handleBack} />;
