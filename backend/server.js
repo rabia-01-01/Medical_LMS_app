@@ -58,10 +58,11 @@ app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
 });
 
+
 const aiRoutes = require("./route/aiRoutes");
 const geminiRoutes = require("./route/geminiRoutes");
 const userAccessRoutes = require("./route/userAccessRoutes");
-const youpiRoutes = require("./route/youp iRoutes");
+const youpiRoutes = require("./route/youpiRoutes");
 
 // JSON body parsers
 const jsonStandardParser = express.json({ limit: "2mb" });
